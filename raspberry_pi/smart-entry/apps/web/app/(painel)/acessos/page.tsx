@@ -1,6 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/card"
 
-import { AccessLogTable } from "@/components/access-log-table"
+import { LiveAccessLog } from "@/components/live-access-log"
 import { verifySession } from "@/lib/dal"
 import { errorMessage } from "@/lib/messages"
 import { zigbee } from "@/lib/zigbee"
@@ -21,11 +21,11 @@ export default async function AcessosPage() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {accessLog.ok ? (
-          <AccessLogTable entries={accessLog.data.entries} />
-        ) : (
-          <p className="text-xs text-muted-foreground">{errorMessage(accessLog.error)}</p>
-        )}
+        <LiveAccessLog
+          limit={PAGE_SIZE}
+          initialEntries={accessLog.ok ? accessLog.data.entries : null}
+          initialError={accessLog.ok ? null : errorMessage(accessLog.error)}
+        />
       </CardContent>
     </Card>
   )
