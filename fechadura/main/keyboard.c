@@ -36,6 +36,16 @@ int readKeyboardQueue(char *c) {
 }
 
 int initializeKbdGpio(void) {
+    // After a deep sleep wakeup the pads are still held (columns by
+    // kbdPrepareForSleep, rows by the ext1 wakeup driver). Release them so
+    // the columns can be scanned again.
+    for (int r = 0; r < KBD_ROWS; r++) {
+        gpio_hold_dis(ROW_PINS[r]);
+    }
+    for (int c = 0; c < KBD_COLS; c++) {
+        gpio_hold_dis(COL_PINS[c]);
+    }
+
     for (int r = 0; r < KBD_ROWS; r++) {
         gpio_set_direction(ROW_PINS[r], GPIO_MODE_INPUT);
         gpio_set_pull_mode(ROW_PINS[r], GPIO_PULLUP_ONLY);
@@ -46,6 +56,16 @@ int initializeKbdGpio(void) {
     }
     xKeyboardQueue = xQueueCreate(10, sizeof(char));
     return 0;
+}
+
+// Drive every column low and latch it through deep sleep, so pressing any key
+// connects its row to ground and triggers the ext1 (any low) wakeup.
+void kbdPrepareForSleep(void) {
+    for (int c = 0; c < KBD_COLS; c++) {
+        gpio_set_direction(COL_PINS[c], GPIO_MODE_OUTPUT);
+        gpio_set_level(COL_PINS[c], 0);
+        gpio_hold_en(COL_PINS[c]);
+    }
 }
 
 char check_kbd() {
