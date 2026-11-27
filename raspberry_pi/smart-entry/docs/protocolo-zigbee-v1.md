@@ -88,7 +88,9 @@ O Pi reserva contador no SQLite antes de transmitir, com WAL e `synchronous=FULL
 
 Antes de setUser/clearUser, o Pi persiste `lock_recovery.sync_required=1`. A marca só é limpa depois de a réplica ter sido gravada após confirmação, ou de um sync confirmado ter sido aplicado. Na inicialização/reconexão é obrigatório sincronizar; usuário já criado sem QR precisa ser removido e cadastrado novamente. O segredo não é recuperável do Pi.
 
-Um request tem timeout próprio de 12 s; o limite HTTP continua 15 s. Não há retry de aplicação. Falha de envio, perda de confirmação ou desconexão depois de iniciar transmissão são resultados incertos. A promessa se encerra e a réplica exige sync para cadastros/remoções; deadline/contador **implementados no ESP** são necessários para impedir efeitos tardios. Um timer Node não cancela um frame já transmitido.
+O Pi espera a resposta autenticada por até 6 s, com tentativas espaçadas em pelo menos 500 ms. Cada tentativa reenvia o mesmo pacote assinado, com o mesmo contador, sessão e prazo. A fechadura pode devolver a resposta em cache sem executar o comando de novo. O limite HTTP continua sendo de 15 s.
+
+Se a resposta se perder ou houver desconexão depois de iniciar o envio, o resultado fica incerto. A réplica exige sincronização após cadastros ou remoções sem confirmação. Um timer no Pi interrompe novos envios, mas frames já entregues ao rádio ainda podem chegar à fechadura.
 
 ## Eventos e presença
 

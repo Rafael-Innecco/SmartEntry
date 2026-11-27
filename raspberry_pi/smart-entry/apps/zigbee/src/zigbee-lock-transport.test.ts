@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
+import { setTimeout as delay } from "node:timers/promises"
 
 import { createDb, isLockSyncRequired, listUsers } from "@workspace/db"
 
@@ -25,10 +26,14 @@ const key = Buffer.from(Array.from({ length: 32 }, (_, i) => i))
 const ieee = "0x00124b0000000001"
 
 /** Independent application state: counter/deadline rules are checked before effects. */
-function bench() {
+function bench({ timeoutMs = 40, retryIntervalMs }: {
+  timeoutMs?: number
+  retryIntervalMs?: number
+} = {}) {
   const db = createDb(":memory:")
   const slots = new Map<number, Buffer>()
   const sent: Packet[] = []
+  const wires: Buffer[] = []
   let receive: (wire: Buffer) => void = () => {}
   let disconnect: () => void = () => {}
   let ready = true
@@ -36,9 +41,12 @@ function bench() {
   let unix = 1_800_000_000
   let monotonic = 0
   let lastCounter = 0
+  let lastResponse: number[] | undefined
   let opens = 0
   let queued = false
   let drop = false
+  let dropNextResponse = false
+  let missedSends = 0
   const respond = (request: Packet, data: number[]) =>
     receive(
       encodePacket(
@@ -52,6 +60,10 @@ function bench() {
       )
     )
   function deliver(request: Packet) {
+    if (request.counter === lastCounter && lastResponse) {
+      if (!drop) respond(request, lastResponse)
+      return
+    }
     if (request.counter <= lastCounter) return respond(request, [5])
     if (
       request.opcode !== Command.listSlots &&
@@ -78,7 +90,9 @@ function bench() {
       opens++
       data = [0, 0]
     }
-    if (!drop) respond(request, data)
+    lastResponse = data
+    if (!drop && !dropNextResponse) respond(request, data)
+    dropNextResponse = false
   }
   const radio: LockRadio = {
     isReady: () => ready,
@@ -92,6 +106,11 @@ function bench() {
       signal.throwIfAborted()
       const packet = decodePacket(wire, key, ieee)
       sent.push(packet)
+      wires.push(Buffer.from(wire))
+      if (missedSends > 0) {
+        missedSends--
+        throw new Error("No radio confirmation")
+      }
       if (!queued) deliver(packet)
     },
   }
@@ -102,7 +121,8 @@ function bench() {
       key,
       ieee,
       clock: { unixSeconds: async () => (ntp ? unix : undefined) },
-      timeoutMs: 40,
+      timeoutMs,
+      retryIntervalMs,
       monotonicNow: () => monotonic,
     })
   const lock = create()
@@ -110,6 +130,7 @@ function bench() {
     db,
     slots,
     sent,
+    wires,
     lock,
     create,
     deliver,
@@ -123,6 +144,12 @@ function bench() {
     },
     set drop(value: boolean) {
       drop = value
+    },
+    set dropNextResponse(value: boolean) {
+      dropNextResponse = value
+    },
+    set missedSends(value: number) {
+      missedSends = value
     },
     set unix(value: number) {
       unix = value
@@ -181,6 +208,55 @@ test("real services sync/register/unlock/remove require signed confirmations and
       b.sent.map((p) => p.counter),
       [1, 2, 3, 4]
     )
+  } finally {
+    b.db.close()
+  }
+})
+
+test("registration retries the same signed frame until the lock wakes", async () => {
+  const b = bench({ timeoutMs: 500, retryIntervalMs: 10 })
+  try {
+    await b.services.sync()
+    b.missedSends = 2
+    const registered = await b.services.registerUser({ id: 1, name: "Ana" })
+    assert.equal(registered.user.id, 1)
+    assert.deepEqual(listUsers(b.db).map((user) => user.id), [1])
+    const [, first, second, third] = b.wires
+    assert.ok(first && second && third)
+    assert.deepEqual(second, first)
+    assert.deepEqual(third, first)
+    await delay(30)
+    assert.equal(b.wires.length, 4)
+  } finally {
+    b.db.close()
+  }
+})
+
+test("retry recovers a lost unlock response without actuating again", async () => {
+  const b = bench({ timeoutMs: 500, retryIntervalMs: 10 })
+  try {
+    await b.services.sync()
+    b.dropNextResponse = true
+    await b.services.unlock()
+    assert.equal(b.opens, 1)
+    assert.ok(b.wires[1] && b.wires[2])
+    assert.deepEqual(b.wires[2], b.wires[1])
+    assert.equal(b.wires.length, 3)
+  } finally {
+    b.db.close()
+  }
+})
+
+test("retry stops when the confirmation window expires", async () => {
+  const b = bench({ timeoutMs: 80, retryIntervalMs: 10 })
+  try {
+    b.missedSends = Infinity
+    await assert.rejects(b.lock.listSlots(), LockTimeoutError)
+    const sendCount = b.wires.length
+    assert.ok(sendCount > 1)
+    assert.ok(b.wires.every((wire) => wire.equals(b.wires[0]!)))
+    await delay(30)
+    assert.equal(b.wires.length, sendCount)
   } finally {
     b.db.close()
   }

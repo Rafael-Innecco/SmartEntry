@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto"
 import { performance } from "node:perf_hooks"
+import { setTimeout as delay } from "node:timers/promises"
 
 import {
   isLockSyncRequired,
@@ -34,9 +35,12 @@ import {
 import type { LockTransport } from "./lock-transport.js"
 import { requireTrustedTime, type TrustedClock } from "./trusted-clock.js"
 
+const REQUEST_TIMEOUT_MS = 6_000
+const RETRY_INTERVAL_MS = 500
+
 export interface LockRadio {
   isReady(): boolean
-  send(payload: Buffer, signal: AbortSignal): Promise<void>
+  send(payload: Buffer, signal: AbortSignal, timeoutMs: number): Promise<void>
   onPacket(handler: (payload: Buffer) => void): void
   onDisconnect(handler: () => void): void
 }
@@ -65,6 +69,7 @@ export class ZigbeeLockTransport implements LockTransport {
       ieee: string
       clock: TrustedClock
       timeoutMs?: number
+      retryIntervalMs?: number
       monotonicNow?: () => number
     }
   ) {
@@ -140,9 +145,11 @@ export class ZigbeeLockTransport implements LockTransport {
       const wire = encodePacket(packet, this.options.key, this.options.ieee)
       return await new Promise<Buffer>((resolve, reject) => {
         const abort = new AbortController()
+        const timeoutMs = this.options.timeoutMs ?? REQUEST_TIMEOUT_MS
+        const expiresAt = performance.now() + timeoutMs
         const timer = setTimeout(
           () => finish(new LockTimeoutError()),
-          this.options.timeoutMs ?? 12_000
+          timeoutMs
         )
         const finish = (error?: Error, response?: Buffer) => {
           if (this.pending?.packet !== packet) return
@@ -153,16 +160,36 @@ export class ZigbeeLockTransport implements LockTransport {
           else resolve(response!)
         }
         this.pending = { packet, finish }
-        // No retries. A failed send is still potentially delivered.
-        void Promise.resolve()
-          .then(() => {
-            abort.signal.throwIfAborted()
-            return this.options.radio.send(wire, abort.signal)
-          })
-          .catch(() => finish(new LockTimeoutError()))
+        void this.sendUntilConfirmed(wire, expiresAt, abort.signal).catch(() => {
+          if (!abort.signal.aborted) finish(new LockTimeoutError())
+        })
       })
     } finally {
       this.busy = false
+    }
+  }
+
+  private async sendUntilConfirmed(
+    wire: Buffer,
+    expiresAt: number,
+    signal: AbortSignal
+  ): Promise<void> {
+    const intervalMs = this.options.retryIntervalMs ?? RETRY_INTERVAL_MS
+    while (!signal.aborted) {
+      const now = performance.now()
+      const remainingMs = expiresAt - now
+      if (remainingMs <= 0) return
+      const radioTimeoutMs = Math.max(1, Math.floor(Math.min(intervalMs, remainingMs)))
+      try {
+        // Even a failed send may have reached the lock. Keep the signed bytes
+        // and counter identical so the lock can replay its cached response.
+        await this.options.radio.send(wire, signal, radioTimeoutMs)
+      } catch {
+        // Wait for a signed reply or try again while the request is pending.
+      }
+      if (signal.aborted) return
+      const waitMs = now + intervalMs - performance.now()
+      if (waitMs > 0) await delay(waitMs, undefined, { signal })
     }
   }
 

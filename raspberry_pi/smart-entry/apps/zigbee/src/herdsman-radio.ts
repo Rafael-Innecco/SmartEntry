@@ -192,7 +192,7 @@ export class HerdsmanRadio implements LockRadio {
     this.startupComplete = true
   }
 
-  async send(payload: Buffer, signal: AbortSignal): Promise<void> {
+  async send(payload: Buffer, signal: AbortSignal, timeoutMs: number): Promise<void> {
     signal.throwIfAborted()
     if (!this.isReady()) throw new Error("Radio unavailable")
     const endpoint = this.controller!.getDeviceByIeeeAddr(
@@ -209,7 +209,7 @@ export class HerdsmanRadio implements LockRadio {
         disableDefaultResponse: true,
         disableRecovery: true,
         sendPolicy: "immediate",
-        timeout: 10_000,
+        timeout: timeoutMs,
       }
     )
   }
