@@ -35,7 +35,7 @@ import {
 import type { LockTransport } from "./lock-transport.js"
 import { requireTrustedTime, type TrustedClock } from "./trusted-clock.js"
 
-const REQUEST_TIMEOUT_MS = 6_000
+const REQUEST_TIMEOUT_MS = 10_000
 const RETRY_INTERVAL_MS = 500
 
 export interface LockRadio {
@@ -128,7 +128,8 @@ export class ZigbeeLockTransport implements LockTransport {
       const deadline =
         opcode === Command.listSlots
           ? 0
-          : (await requireTrustedTime(this.options.clock)) + 8
+          : (await requireTrustedTime(this.options.clock)) +
+            REQUEST_TIMEOUT_MS / 1_000
       if (!this.options.radio.isReady()) throw new LockUnreachableError()
       if (opcode === Command.setUser || opcode === Command.clearUser) {
         setLockSyncRequired(this.options.db, true)

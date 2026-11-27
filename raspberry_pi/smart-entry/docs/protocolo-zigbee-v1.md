@@ -78,7 +78,7 @@ Na implementação revisada do ESP, o prazo é ecoado na resposta e ainda precis
 
 1. Validar versão, campos, comprimentos, origem autorizada e HMAC.
 2. Exigir contador maior que o último persistido. Para duplicata exata, pode devolver resposta final já armazenada, sem repetir efeito. Sem resposta em cache, responder replay e nunca repetir a operação.
-3. Para alterações/abertura, exigir relógio confiável e `agora < deadline ≤ agora + 10 segundos`. O Pi gera deadline `hora_NTP + 8 segundos`. A diferença entre os relógios deve ser limitada a 2 s; se o firmware não puder garantir essa precisão, deve recusar alterações e solicitar hora.
+3. Para alterações/abertura, exigir relógio confiável e `agora < deadline ≤ agora + 10 segundos`. O Pi gera deadline `hora_NTP + 10 segundos`, no limite da janela de tentativas. A diferença entre os relógios deve ser limitada a 2 s. Se o firmware não puder garantir essa precisão, deve recusar alterações e solicitar hora.
 4. Persistir o contador **antes do efeito e antes de qualquer resposta de sucesso**. Revalidar o deadline imediatamente antes de iniciar o efeito. Um comando expirado não pode acionar a porta, inclusive se ficou em fila Zigbee ou aguardando flash.
 5. Persistir a alteração solicitada, ou acionar/confirmar abertura, e só então enviar a resposta autenticada. Em erro de flash, não confirmar sucesso.
 
@@ -88,7 +88,7 @@ O Pi reserva contador no SQLite antes de transmitir, com WAL e `synchronous=FULL
 
 Antes de setUser/clearUser, o Pi persiste `lock_recovery.sync_required=1`. A marca só é limpa depois de a réplica ter sido gravada após confirmação, ou de um sync confirmado ter sido aplicado. Na inicialização/reconexão é obrigatório sincronizar; usuário já criado sem QR precisa ser removido e cadastrado novamente. O segredo não é recuperável do Pi.
 
-O Pi espera a resposta autenticada por até 6 s, com tentativas espaçadas em pelo menos 500 ms. Cada tentativa reenvia o mesmo pacote assinado, com o mesmo contador, sessão e prazo. A fechadura pode devolver a resposta em cache sem executar o comando de novo. O limite HTTP continua sendo de 15 s.
+O Pi espera a resposta autenticada por até 10 s, com tentativas espaçadas em pelo menos 500 ms. Cada tentativa reenvia o mesmo pacote assinado, com o mesmo contador, sessão e prazo. A fechadura pode devolver a resposta em cache sem executar o comando de novo. O limite HTTP continua sendo de 15 s.
 
 Se a resposta se perder ou houver desconexão depois de iniciar o envio, o resultado fica incerto. A réplica exige sincronização após cadastros ou remoções sem confirmação. Um timer no Pi interrompe novos envios, mas frames já entregues ao rádio ainda podem chegar à fechadura.
 
