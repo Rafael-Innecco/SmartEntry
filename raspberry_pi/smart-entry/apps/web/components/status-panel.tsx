@@ -12,7 +12,7 @@ import { toast } from "sonner"
 import { unlockDoor } from "@/actions/lock"
 import { formatTime } from "@/lib/format"
 
-const POLL_INTERVAL_MS = 3000
+const POLL_INTERVAL_MS = 1_000
 
 export function StatusPanel({ initialStatus }: { initialStatus: LockStatus | null }) {
   const [status, setStatus] = useState(initialStatus)
@@ -36,8 +36,15 @@ export function StatusPanel({ initialStatus }: { initialStatus: LockStatus | nul
   }, [])
 
   useEffect(() => {
-    const poll = () => {
-      if (document.visibilityState === "visible") void refreshStatus()
+    let pending = false
+    const poll = async () => {
+      if (document.visibilityState !== "visible" || pending) return
+      pending = true
+      try {
+        await refreshStatus()
+      } finally {
+        pending = false
+      }
     }
     const timer = window.setInterval(poll, POLL_INTERVAL_MS)
     document.addEventListener("visibilitychange", poll)

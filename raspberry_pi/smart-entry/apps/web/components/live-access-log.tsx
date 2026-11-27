@@ -5,7 +5,7 @@ import { accessLogResponseSchema, type AccessLogEntry } from "@workspace/shared"
 
 import { AccessLogTable } from "@/components/access-log-table"
 
-const POLL_INTERVAL_MS = 3_000
+const POLL_INTERVAL_MS = 1_000
 const REQUEST_TIMEOUT_MS = 10_000
 
 export function LiveAccessLog({

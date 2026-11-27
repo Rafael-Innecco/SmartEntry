@@ -85,7 +85,7 @@ Legenda: verde = implementado · cinza tracejado = planejado · roxo pontilhado 
 - **Destravar:** a web chama `POST /unlock`, o `apps/zigbee` envia `unlock` pelo protocolo v1 com HMAC e espera a confirmação. Sem resposta em 15 s, devolve 504. Sucesso ou falha vão para o log como `remote`.
 - **Cadastrar:** o Pi gera o segredo TOTP, envia com `setUser` e só grava o usuário depois da confirmação, sem o segredo. A web mostra o QR code uma única vez.
 - **Sincronizar:** no boot e pelo botão. `listSlots` devolve 10 bytes, o Pi faz merge por slot (mantém os nomes) e grava `synced_at`.
-- **Status:** a fechadura reporta `lockState` quando muda. A web consulta `/status` a cada 3 s.
+- **Status:** a fechadura reporta `lockState` quando muda. A web consulta `/status` a cada 1 s.
 - **Hora:** a fechadura lê a hora do Pi no boot e periodicamente para manter a precisão do protocolo v1. O Pi só informa hora válida com NTP confirmado.
 
 ## Fases
@@ -119,7 +119,7 @@ Pronto quando o fluxo completo funciona no navegador contra o stub.
 - [x] Login: `pnpm hash-password`, página `/login`, sessão de 12 h, bloqueio após 5 erros por minuto
 - [x] Sessão verificada em toda página, ação e rota de API
 - [x] Cliente tipado para `127.0.0.1:4000`, incluindo o caso do serviço fora do ar
-- [x] Início: estado da porta a cada 3 s e botão destravar com espera
+- [x] Início: estado da porta a cada 1 s e botão destravar com espera
 - [x] Usuários: lista, cadastro com QR mostrado uma vez, renomear, remover, sync
 - [x] Acessos com falhas em destaque e o nome gravado no momento do evento
 - [x] Avisos para fechadura desconectada e serviço fora do ar
@@ -202,7 +202,7 @@ As marcadas com "(firmware)" são propostas que o time do firmware precisa confi
 | B6 | Cadastro (firmware) | O Pi gera o segredo TOTP de 32 bytes, envia à fechadura e mostra o QR uma vez. O segredo não fica guardado no Pi. |
 | B7 | Log de acessos | Sim: últimos 500 eventos, com o nome do slot gravado no momento do evento. |
 | B8 | Autenticação (firmware) | Digitar os seis dígitos do TOTP. A fechadura identifica o slot pelo código. RFID fica opcional para o fim. |
-| B9 | Status na web | Atualização a cada 3 s e logo depois de destravar. |
+| B9 | Status na web | Atualização a cada 1 s e logo depois de destravar. |
 | B10 | Hora do TOTP (firmware) | Sem módulo RTC. O Pi só informa a hora se sincronizada por NTP; a fechadura recusa saltos grandes. |
 
 ## API interna do `apps/zigbee`
