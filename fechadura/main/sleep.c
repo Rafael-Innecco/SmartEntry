@@ -9,6 +9,9 @@
 
 #define TAG "sleep"
 
+// Wake up on a timer this long after entering deep sleep
+#define DEEP_SLEEP_TIMER_WAKEUP_US (5ULL * 1000 * 1000)
+
 void setup_deep_sleep_wakeup(void) {
     const uint64_t wakeup_mask = (
         1ULL << KBD_R1_PIN |
@@ -33,6 +36,10 @@ void setup_deep_sleep_wakeup(void) {
     ESP_LOGI(TAG, "Enabling keyboard wakeup");
     ESP_ERROR_CHECK(esp_sleep_enable_ext1_wakeup_io(wakeup_mask,
                                                     ESP_EXT1_WAKEUP_ANY_LOW));
+
+    ESP_LOGI(TAG, "Enabling timer wakeup in %llu s",
+             DEEP_SLEEP_TIMER_WAKEUP_US / 1000000ULL);
+    ESP_ERROR_CHECK(esp_sleep_enable_timer_wakeup(DEEP_SLEEP_TIMER_WAKEUP_US));
 }
 
 void go_to_sleep() {
