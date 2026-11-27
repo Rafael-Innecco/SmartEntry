@@ -2,7 +2,7 @@ import Link from "next/link"
 
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/card"
 
-import { LiveAccessLog } from "@/components/live-access-log"
+import { AccessLogTable } from "@/components/access-log-table"
 import { StatusPanel } from "@/components/status-panel"
 import { verifySession } from "@/lib/dal"
 import { formatDateTime, lastSyncedAt } from "@/lib/format"
@@ -10,14 +10,13 @@ import { errorMessage } from "@/lib/messages"
 import { zigbee } from "@/lib/zigbee"
 
 const SLOT_COUNT = 10
-const RECENT_ACCESS_LIMIT = 3
 
 export default async function DashboardPage() {
   await verifySession()
   const [status, users, accessLog] = await Promise.all([
     zigbee.status(),
     zigbee.listUsers(),
-    zigbee.accessLog(RECENT_ACCESS_LIMIT),
+    zigbee.accessLog(3),
   ])
 
   const syncedAt = users.ok ? lastSyncedAt(users.data.users) : null
@@ -56,11 +55,11 @@ export default async function DashboardPage() {
             </CardAction>
           </CardHeader>
           <CardContent>
-            <LiveAccessLog
-              limit={RECENT_ACCESS_LIMIT}
-              initialEntries={accessLog.ok ? accessLog.data.entries : null}
-              initialError={accessLog.ok ? null : errorMessage(accessLog.error)}
-            />
+            {accessLog.ok ? (
+              <AccessLogTable entries={accessLog.data.entries} />
+            ) : (
+              <p className="text-xs text-muted-foreground">{errorMessage(accessLog.error)}</p>
+            )}
           </CardContent>
         </Card>
       </div>

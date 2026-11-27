@@ -98,8 +98,8 @@ void app_main(void) {
 
     int ticks;
     // wait for ~20 seconds
-    for (ticks = 0; ticks < 200; ticks++) {
-    //for (;;) {
+    // for (ticks = 0; ticks < 200; ticks++) {
+    for (;;) {
         vTaskDelay(100 / portTICK_PERIOD_MS);
 
         char c;
@@ -108,12 +108,10 @@ void app_main(void) {
         if (is_queue_empty) {
             continue;
         } else if (('0' > c) || (c > '9')) {
-            ticks = 0;
             i = 0;
             if (c == '#')
                 closeDoor();
         } else {
-            ticks = 0;
             pass[i] = c - '0';
             printf("%d: read %d\n", i, pass[i]);
 
