@@ -23,6 +23,7 @@
 #include "communication/communication.h"
 #include "communication/event_manager.h"
 #include "db.h"
+#include "esp_sleep.h"
 #include "keyboard.h"
 #include "lock.h"
 #include "password.h"
@@ -30,6 +31,7 @@
 #include "totp/totp.h"
 
 #define TAG "main"
+#define TIMER_WAKEUP_CAUSE 16
 
 void app_main(void) {
     printf("Hello world - GPIOD!\n");
@@ -64,6 +66,8 @@ void app_main(void) {
     printf("Minimum free heap size: %" PRIu32 " bytes\n",
            esp_get_minimum_free_heap_size());
 
+    int wakeup_cause = esp_sleep_get_wakeup_causes();
+
     setup_deep_sleep_wakeup();
 
     printf("initializing kbd...\n");
@@ -97,10 +101,13 @@ void app_main(void) {
     int i = 0;
 
     int ticks;
+    int ticks_to_sleep = wakeup_cause != 16 ? 200 : 30;
     // wait for ~20 seconds
-    // for (ticks = 0; ticks < 200; ticks++) {
-    for (;;) {
+    for (ticks = 0; ticks < ticks_to_sleep; ticks++) {
+        // for (;;) {
         vTaskDelay(100 / portTICK_PERIOD_MS);
+        ESP_LOGI(TAG, "Wake cause: %d // ttw: %d", wakeup_cause,
+                 ticks_to_sleep);
 
         char c;
         int is_queue_empty = readKeyboardQueue(&c);
@@ -108,10 +115,14 @@ void app_main(void) {
         if (is_queue_empty) {
             continue;
         } else if (('0' > c) || (c > '9')) {
+            ticks = 0;
+            ticks_to_sleep = 200;
             i = 0;
             if (c == '#')
                 closeDoor();
         } else {
+            ticks = 0;
+            ticks_to_sleep = 200;
             pass[i] = c - '0';
             printf("%d: read %d\n", i, pass[i]);
 
