@@ -1,6 +1,6 @@
 # Coordenador Zigbee no Raspberry Pi
 
-Atualizado em 23 de outubro de 2026.
+Atualizado em 27 de novembro de 2026.
 
 ## Escopo implementado
 
@@ -12,7 +12,7 @@ Atualizado em 23 de outubro de 2026.
 - Pareamento fechado ao iniciar e ao encerrar. Interrupções SIGINT/SIGTERM acionam o encerramento; falhas também tentam fechar o pareamento e parar o coordenador.
 - Arquivo `coordinator.lock` impede dois processos desta ferramenta de usar o mesmo diretório de estado. Outros softwares e processos com diretórios distintos precisam ser parados antes de acessar o dongle.
 
-O servidor HTTP aceita `SMART_ENTRY_TRANSPORT=zigbee` com opt-in adicional `SMART_ENTRY_ZIGBEE_PROTOCOL=smart-entry-v1`. O `ZigbeeLockTransport`, HMAC/contador, recuperação persistente, eventos, supervisão e time-guard estão implementados no Pi. O padrão continua `fake`, pois o ESP precisa adotar a [proposta v1](protocolo-zigbee-v1.md). Nenhum deploy real foi feito nesta etapa.
+O servidor HTTP aceita `SMART_ENTRY_TRANSPORT=zigbee` com opt-in adicional `SMART_ENTRY_ZIGBEE_PROTOCOL=smart-entry-v1`. O `ZigbeeLockTransport`, HMAC/contador, recuperação persistente, eventos, supervisão e time-guard estão implementados no Pi. O padrão é `fake`. A ativação real depende de completar e validar o [protocolo v1](protocolo-zigbee-v1.md) com o ESP.
 
 ## Preparação no Pi
 
@@ -64,9 +64,9 @@ Erros de configuração aparecem no journal como `SmartEntry startup failed: <mo
 
 ## Contrato proposto e ativação real
 
-O commit `8e81312` integrou o Zigbee ao `app_main` por meio de `vCommTask`, resolvendo a duplicação anterior. O exemplo ainda define o ESP como coordenador, endpoint 1 e cluster `0xFF00` com dados sintéticos. Precisa assumir papel de dispositivo final e implementar o contrato v1.
+O firmware atual registra os clusters `0xFC00` e `0x000A` no endpoint 1 e solicita o papel de dispositivo final com receptor ativo. O `sdkconfig` ainda seleciona a biblioteca de coordenador/roteador. A revisão também identificou um erro no primeiro boot com NVS vazia. Ambos precisam ser resolvidos antes do teste de pareamento. [Achados da revisão](plano-desenvolvimento.md#achados-da-revisão-de-2711)
 
-A [proposta v1 completa](protocolo-zigbee-v1.md) define mensagens, confirmação, HMAC, contador uint32, sessão, eventos, prazo e recuperação. Foi implementada no Pi e testada com um peer simulado; ainda não foi confirmada pelo time ESP. Esta revisão usa `0xFC00` para todos os comandos e eventos, inclusive abertura, e `0x000A` para hora. Não usa PIN de Door Lock para autenticação.
+A [proposta v1 completa](protocolo-zigbee-v1.md) define mensagens, confirmação, HMAC, contador uint32, sessão, eventos, prazo e recuperação. O Pi foi testado com um dispositivo simulado. O firmware implementa parte desse contrato, incluindo o contador e o envelope, e ainda precisa validar o prazo das operações e a confiabilidade do relógio. O cluster `0xFC00` carrega comandos e eventos. O cluster `0x000A` fornece a hora.
 
 Depois de implementar o firmware e validar em bancada, configure as variáveis comentadas em `deploy/zigbee.env.example`. Provisione uma chave de aplicação exclusiva de 32 bytes brutos nos dois lados, por canal físico confiável; no Pi, arquivo legível apenas por `smart-entry`, modo 600. O caminho é `SMART_ENTRY_LOCK_HMAC_KEY_PATH`. Não há distribuição automática da chave pelo rádio.
 
@@ -75,6 +75,8 @@ O serviço mantém pareamento fechado e faz sync no início/reconexão e a cada 
 Antes de usar `pair`, `probe` ou `diagnose` na mesma serial, pare o serviço real. Para voltar ao simulador, use `SMART_ENTRY_TRANSPORT=fake`. Não copie dados de coordenador para um diretório novo para contornar um lock.
 
 ## Validação
+
+Na revisão de 27/11/2026, passaram 60 testes de `apps/zigbee` e 22 de `packages/db` em Windows com Node 24.16.0, além da checagem de tipos. O teste adicional de desconexão confirmou que `/health` indica a perda de contato com o simulador enquanto `/status` entrega o estado salvo. A revisão do firmware foi estática. [Resultados completos](plano-desenvolvimento.md#situação)
 
 Testes locais cobrem identidade persistente, recusa de sobrescrita, validação da configuração, exclusão de processos concorrentes, encerramento em erros e TOTP/cadastro com 32 bytes. Typecheck e lint devem passar para `zigbee` e suas dependências.
 

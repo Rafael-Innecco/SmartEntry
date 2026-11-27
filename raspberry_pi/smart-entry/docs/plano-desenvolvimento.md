@@ -4,7 +4,7 @@ PCS3848 · Sistemas Embarcados · Poli-USP
 
 Este plano cobre o lado Raspberry Pi da fechadura SmartEntry: a interface web, a ponte ZigBee e a réplica local de usuários (`raspberry_pi/smart-entry`). A fechadura (ESP32-H2, pasta `fechadura/`) é desenvolvida por outro time e aparece aqui como a interface que precisamos combinar.
 
-Atualizado em 23 de outubro de 2026. A instalação e as evidências de validação estão em [`deploy-raspberry-pi.md`](deploy-raspberry-pi.md). A base do coordenador e os gaps do protocolo estão em [`zigbee-coordenador.md`](zigbee-coordenador.md).
+Atualizado em 27 de novembro de 2026. A instalação e as evidências de validação estão em [`deploy-raspberry-pi.md`](deploy-raspberry-pi.md). A base do coordenador está em [`zigbee-coordenador.md`](zigbee-coordenador.md).
 
 ## Situação
 
@@ -14,18 +14,30 @@ Atualizado em 23 de outubro de 2026. A instalação e as evidências de validaç
 | 1 | Testes automatizados | Concluída |
 | 2 | Interface web (`apps/web`) | Implementada, falta validar no navegador |
 | 3 | Deploy no Raspberry Pi | Instalado e validado com simulador; atualização e queda de energia pendentes |
-| 4 | ZigBee real | Lado Pi implementado para proposta v1; firmware e validação física pendentes |
-| 5 | Revisão de segurança | HTTPS, cookies e loopback verificados; ZigBee pendente |
+| 4 | ZigBee real | Transporte v1 implementado no Pi e parcialmente implementado no ESP32-H2. Pendências de firmware e bancada |
+| 5 | Revisão de segurança | HTTPS, cookies e loopback verificados. Prazo dos comandos e credenciais de teste bloqueiam a ativação real |
 | 6 | Integração e validação | Planejada |
 | 7 | RFID | Opcional |
 
-Na validação anterior, 50 testes automatizados passaram (14 em `apps/web`, 13 em `packages/db`, 23 em `apps/zigbee`). Em 23/10, o transporte v1 passou em 61 testes locais (45 em `apps/zigbee`, 16 em `packages/db`), typecheck e lint; a suíte web não foi reexecutada. As 10 decisões estão documentadas; as propostas marcadas como firmware ainda precisam de confirmação do outro time.
+Na revisão de 27/11, passaram 96 testes locais no Windows (14 em `apps/web`, 22 em `packages/db`, 60 em `apps/zigbee`), a checagem de tipos e o build web com Webpack. O lint terminou com dois avisos de parâmetros não usados no simulador. A instalação padrão tentou recompilar `better-sqlite3` e falhou por falta das ferramentas C++ do Visual Studio. A revisão usou o binário incluído no pacote, em uma cópia temporária instalada sem scripts. A compilação do firmware e a validação física seguem pendentes.
+
+### Achados da revisão de 27/11
+
+| Área | Achado | Pendência |
+|---|---|---|
+| Boot do ESP32-H2 | Com NVS vazia, `initDb()` devolve o erro de contador ausente mesmo após tentar criá-lo. O boot aborta antes de iniciar teclado e Zigbee. [Banco do firmware](../../../fechadura/main/db.c) · [Inicialização](../../../fechadura/main/smart_entry_main.c) | Tratar e persistir a criação do contador. Validar primeiro boot e reinício. |
+| Build e papel Zigbee | O `sdkconfig` seleciona a biblioteca de coordenador/roteador. O firmware pede dispositivo final. Os arquivos `.a` exigidos pelo CMake estavam ausentes na cópia revisada. [sdkconfig](../../../fechadura/sdkconfig) · [Configuração Zigbee](../../../fechadura/main/communication/communication.h) | Restaurar as bibliotecas, alinhar o perfil e validar o pareamento. |
+| Prazo dos comandos | O ESP ecoa o prazo na resposta e pode executar um comando autenticado que já venceu. [Servidor Zigbee do ESP](../../../fechadura/main/communication/data_stream_server.c) | Validar relógio e prazo antes de aplicar alterações ou abrir a porta. |
+| Credenciais de teste | O boot inclui usuários de teste. O firmware tem uma chave de aplicação padrão e registra códigos TOTP no log serial. [Banco](../../../fechadura/main/db.c) · [Chave da aplicação](../../../fechadura/main/communication/storage.c) · [Log TOTP](../../../fechadura/main/password.c) | Remover esses caminhos da configuração de uso real e validar o provisionamento. |
+| Teclado | O painel orienta `<slot><código>#`. O fluxo atual valida a cada seis dígitos e usa `#` para fechar a porta. [Painel](../apps/web/components/register-user-dialog.tsx) · [Firmware](../../../fechadura/main/smart_entry_main.c) | Alinhar o fluxo e validar cadastro, código e evento de acesso em bancada. |
+| Estado no painel | Com o simulador desconectado, `/health` informou `lockConnected: false` e `/status` devolveu HTTP 200 com o estado salvo. [API](../apps/zigbee/src/server.ts) · [Painel](../apps/web/components/status-panel.tsx) | Sinalizar que o estado exibido está desatualizado durante a desconexão. |
+| Teste embarcado | A suíte ainda procura a mensagem `Hello world!` do projeto de exemplo. [Suíte](../../../fechadura/pytest_smart_entry.py) | Atualizar a suíte para verificar o boot e o fluxo do firmware atual. |
 
 ### Próximos passos imediatos
 
 1. Validar a interface no navegador e no celular (Fase 2), incluindo avisos de erro, QR e largura pequena.
 2. Validar atualização e recuperação após queda de energia conforme [`deploy-raspberry-pi.md`](deploy-raspberry-pi.md). Instalação com simulador, HTTPS, portas e reboot já verificados no Pi (Fase 3).
-3. Confirmar o protocolo com o time do firmware e validar o NovaDigital ANT-DONGLE com as ferramentas de bancada (Fase 4). O firmware deste checkout já valida TOTP com chave fixa de 32 bytes e inicia `vCommTask` no fluxo principal (`8e81312`), mas ainda precisa assumir papel de dispositivo final e implementar o contrato v1; o Pi será coordenador.
+3. Corrigir os bloqueios de boot, prazo e credenciais do ESP32-H2 e alinhar a configuração de dispositivo final. Em seguida, validar o NovaDigital ANT-DONGLE e a integração v1 em bancada (Fases 4 e 5).
 
 Já implementados: bloqueio de operações concorrentes, recuperação por sync após timeout de cadastro/remoção, tratamento de respostas inválidas da API, execução de produção com `tsx`, unidades systemd, Caddyfile e modelos de ambiente em `deploy/`. O deploy com simulador foi validado no Pi 3B+ (Debian 13 arm64) em 9 de outubro de 2026, incluindo login HTTPS e reboot. Build no Pi usa `build:pi` com Webpack e `SMART_ENTRY_LOW_MEMORY_BUILD=1`; Turbopack excedeu a memória disponível. Integração real, atualização e resistência a quedas de energia continuam pendentes.
 
@@ -47,7 +59,7 @@ flowchart TB
     dongle["NovaDigital ANT-DONGLE<br/>zigbee-herdsman · Fase 4"]
   end
 
-  lock["Fechadura ESP32-H2<br/>sleepy end device · poll 3–5 s<br/>clusters 0x000A · 0xFC00"]
+  lock["Fechadura ESP32-H2<br/>dispositivo final · receptor ativo no firmware atual<br/>clusters 0x000A · 0xFC00"]
 
   browser -- "HTTPS :443" --> caddy
   caddy -- "HTTP 127.0.0.1:3000" --> web
@@ -114,6 +126,7 @@ Pronto quando o fluxo completo funciona no navegador contra o stub.
 - [x] Migrações do banco por `PRAGMA user_version`
 - [ ] Validar no navegador: cadastro com QR no celular, destravar, renomear, remover, largura de celular
 - [ ] Validar avisos com serviço parado, fechadura inacessível e confirmação atrasada; recuperar cadastro sem QR removendo e cadastrando novamente
+- [ ] Sinalizar o estado salvo como desatualizado quando a fechadura estiver desconectada
 
 Login, logout, proteção das páginas e avisos de erro já foram testados por HTTP.
 
@@ -140,7 +153,7 @@ Pronto quando todas as rotas funcionam com a fechadura real. Depende do dongle e
 - [x] Base de bancada com `zigbee-herdsman`: identidade persistente, diagnóstico, pareamento restrito e probe Basic; validação física pendente
 - [ ] Spike: NovaDigital ANT-DONGLE pareando um ESP32-H2 de teste como dispositivo final; Pi coordenador
 - [ ] Chave de rede aleatória; pareamento só por script
-- [x] `ZigbeeLockTransport` para a [proposta v1](protocolo-zigbee-v1.md), com testes simulados; firmware/hardware pendentes
+- [x] `ZigbeeLockTransport` para a [proposta v1](protocolo-zigbee-v1.md), com testes simulados no Pi
 - [x] HMAC com contador uint32 persistido em `link_state`, sem wrap; WAL com synchronous FULL
 - [x] Time-guard no serviço e na CLI, interceptando respostas automáticas do herdsman
 - [x] Opt-in `SMART_ENTRY_TRANSPORT=zigbee` + `SMART_ENTRY_ZIGBEE_PROTOCOL=smart-entry-v1`; prazo de 8 s no envelope e timeout de 12 s no transporte
@@ -181,9 +194,9 @@ As marcadas com "(firmware)" são propostas que o time do firmware precisa confi
 
 | # | Tema | Decisão |
 |---|---|---|
-| B1 | Protocolo ZigBee (firmware) | Proposta v1: cluster próprio `0xFC00` para comandos e eventos, incluindo abertura; Time `0x000A`. Substitui a proposta de HMAC no PIN Door Lock. A fechadura não guarda nomes. |
+| B1 | Protocolo ZigBee (firmware) | O cluster `0xFC00` carrega comandos e eventos, incluindo abertura. O cluster Time `0x000A` fornece a hora. Na sincronização, o ESP informa os slots e o Pi mantém os nomes exibidos no painel. |
 | B2 | Dongle | NovaDigital ANT-DONGLE, acessado por `/dev/serial/by-id`. Driver `zstack`, TI ZNP 2.7.1 revisão 20240710, 115200 baud sem RTS/CTS, confirmados por SSH. Modelo exato do rádio ainda não identificado. Pi como coordenador. |
-| B3 | Energia da fechadura (firmware) | Sleepy end device com poll de 3–5 s (abaixo do limite de 7,68 s) e poll rápido após atividade. Timeout de 15 s na web. |
+| B3 | Energia da fechadura (firmware) | A proposta usa sleepy end device com poll de 3–5 s e poll rápido após atividade. O firmware atual solicita receptor ativo. Medir consumo e latência em bancada. Timeout de 15 s na web. |
 | B4 | Login do admin | Um admin, só senha, hash `scrypt` em `ADMIN_PASSWORD_HASH`, sessão com `iron-session` de 12 h, limite global de tentativas. |
 | B5 | Criptografia (RNF3) | Chave de rede aleatória, pareamento só no cadastro, HMAC + contador nos comandos, HTTPS via Caddy. |
 | B6 | Cadastro (firmware) | O Pi gera o segredo TOTP de 32 bytes, envia à fechadura e mostra o QR uma vez. O segredo não fica guardado no Pi. |
@@ -199,7 +212,7 @@ Escuta em `127.0.0.1:4000` e só a web chama. Toda escrita vai primeiro à fecha
 | Rota | O que faz | Erros |
 |---|---|---|
 | `GET /health` | Processo vivo e conexão com a fechadura | — |
-| `GET /status` | Estado da porta | — |
+| `GET /status` | Último estado salvo, inclusive quando a fechadura está desconectada | — |
 | `POST /unlock` | Destrava, espera a confirmação e registra no log | 409, 503, 504 |
 | `GET /users` | Lista da réplica | — |
 | `POST /users` | Cadastra `{id, name}` e devolve o `totpUri` uma vez | 400, 409, 503, 504 |
@@ -226,11 +239,11 @@ SQLite em modo WAL. A réplica pode ser reconstruída por um sync; o contador do
 
 ## Protocolo ZigBee proposto
 
-A [proposta SmartEntry v1](protocolo-zigbee-v1.md) é o contrato normativo implementado no Raspberry, com envelope binário, vetores de interoperabilidade, chave de aplicação de 32 bytes, HMAC-SHA1 truncado em 16 bytes, contador uint32, deadline e sessão de eventos. O time ESP ainda precisa adotá-la; o exemplo `0xFF00` atual é incompatível.
+A [proposta SmartEntry v1](protocolo-zigbee-v1.md) é o contrato implementado no Raspberry, com envelope binário, vetores de interoperabilidade, chave de aplicação de 32 bytes, HMAC-SHA1 truncado em 16 bytes, contador uint32, deadline e sessão de eventos. O ESP já contém uma implementação parcial do v1.
 
 Todos os comandos e eventos usam `0xFC00` no endpoint 1, inclusive abertura. Time usa `0x000A`. A proposta anterior de Door Lock `0x0101` com HMAC no campo PIN foi substituída. Nenhum comando de abertura é enviado por esse cluster na implementação v1.
 
-Pendências conjuntas: provisionamento físico da chave, persistência/serialização dos comandos no ESP, rejeição de contador/deadline, confirmação de atuação e de flash, sincronização de hora com precisão medida, poll normal/rápido e recuperação presencial após perda/regressão do contador. Não ativar o transporte real com o firmware de exemplo.
+Antes de ativar o transporte real, fechar os achados de firmware e validar em bancada o provisionamento da chave, a persistência do contador, a rejeição de comandos vencidos, a precisão do relógio, a atuação física e a recuperação após perda ou regressão do contador.
 
 ## Riscos
 

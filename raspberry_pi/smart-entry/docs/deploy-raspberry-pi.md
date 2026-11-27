@@ -1,6 +1,6 @@
 # Deploy no Raspberry Pi
 
-Este roteiro instala a web e a ponte com **fechadura simulada**. O transporte ZigBee real está implementado no lado Pi conforme a [proposta v1](protocolo-zigbee-v1.md), com testes simulados; sua ativação depende de firmware compatível e validação física. Os arquivos em `deploy/` foram usados na primeira instalação em Debian 13 arm64, no Raspberry Pi 3B+.
+Este roteiro instala a web e a ponte com **fechadura simulada**. O transporte ZigBee real está implementado no Pi conforme a [proposta v1](protocolo-zigbee-v1.md). A ativação real depende das correções no ESP32-H2 e da validação física. Os arquivos em `deploy/` foram usados na primeira instalação em Debian 13 arm64, no Raspberry Pi 3B+. [Achados da revisão](plano-desenvolvimento.md#achados-da-revisão-de-2711)
 
 ## Primeira instalação · 9 de outubro de 2026
 
@@ -13,6 +13,8 @@ Este roteiro instala a web e a ponte com **fechadura simulada**. O transporte Zi
 - Reboot real executado: novo boot confirmado e web, ponte e Caddy voltaram automaticamente, com health respondendo.
 
 Testes de atualização, queda de energia e integração ZigBee real continuam pendentes.
+
+Em 27/11/2026, a revisão local em Windows executou 96 testes, checagem de tipos, lint e build web. Os resultados se referem à cópia de revisão no Windows. A atualização e o build desse checkout no Pi seguem pendentes. [Resultados da revisão](plano-desenvolvimento.md#situação)
 
 Em 23/10/2026, uma inspeção SSH confirmou o ANT-DONGLE enumerado como CP2102N, a serial persistente e as permissões de `smart-entry`. Após reinício, a resposta de versão confirmou TI ZNP 2.7.1 revisão 20240710, driver `zstack`, 115200 baud sem RTS/CTS. O Pi estava acessível apenas por IPv6 local e com relógio sem sincronização NTP; os logs mostraram falhas repetidas de DHCP na Ethernet, apesar do link físico ativo. O journal é volátil e não preservou o boot anterior. Não houve atualização do deploy nem alteração de rede. Evidências e pendências estão em [zigbee-coordenador.md](zigbee-coordenador.md#inspeção-por-ssh-em-23102026).
 

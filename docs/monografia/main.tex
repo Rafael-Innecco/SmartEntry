@@ -1,0 +1,618 @@
+\documentclass[
+	% -- opções da classe memoir --
+	12pt,				% tamanho da fonte
+	openright,			% capítulos começam em pág ímpar (insere página vazia caso preciso)
+	twoside,			% para impressão em recto e verso. Oposto a oneside
+	a4paper,			% tamanho do papel. 
+	% -- opções da classe abntex2 --
+	%chapter=TITLE,		% títulos de capítulos convertidos em letras maiúsculas
+	%section=TITLE,		% títulos de seções convertidos em letras maiúsculas
+	%subsection=TITLE,	% títulos de subseções convertidos em letras maiúsculas
+	%subsubsection=TITLE,% títulos de subsubseções convertidos em letras maiúsculas
+	% -- opções do pacote babel --
+	english,			% idioma adicional para hifenização
+	french,				% idioma adicional para hifenização
+	spanish,			% idioma adicional para hifenização
+	brazil,				% o último idioma é o principal do documento
+	]{abntex2}
+
+
+% ---
+% PACOTES
+% ---
+
+% ---
+% Pacotes fundamentais 
+% ---
+\usepackage{lmodern}			% Usa a fonte Latin Modern
+\usepackage[T1]{fontenc}		% Selecao de codigos de fonte.
+\usepackage[utf8]{inputenc}		% Codificacao do documento (conversão automática dos acentos)
+\usepackage{indentfirst}		% Indenta o primeiro parágrafo de cada seção.
+\usepackage{color}				% Controle das cores
+\usepackage{graphicx}			% Inclusão de gráficos
+\usepackage{microtype} 			% para melhorias de justificação
+% ---
+
+% ---
+% Pacotes adicionais, usados no anexo do modelo de folha de identificação
+% ---
+\usepackage{multicol}
+\usepackage{multirow}
+% ---
+	
+% ---
+% Pacotes adicionais, usados apenas no âmbito do Modelo Canônico do abnteX2
+% ---
+\usepackage{lipsum}				% para geração de dummy text
+% ---
+
+% ---
+% Pacotes adicionais
+% ---
+\usepackage{float}
+\usepackage{array}
+\newcolumntype{P}[1]{>{\centering\arraybackslash}p{#1}}
+% ---
+
+% ---
+% Pacotes de citações
+% ---
+\usepackage[brazilian,hyperpageref]{backref}	 % Paginas com as citações na bibl
+\usepackage[alf]{abntex2cite}	% Citações padrão ABNT
+
+\usepackage{subcaption}
+% --- 
+% CONFIGURAÇÕES DE PACOTES
+% --- 
+
+% ---
+% Configurações do pacote backref
+% Usado sem a opção hyperpageref de backref
+\renewcommand{\backrefpagesname}{Citado na(s) página(s):~}
+% Texto padrão antes do número das páginas
+\renewcommand{\backref}{}
+% Define os textos da citação
+\renewcommand*{\backrefalt}[4]{
+	\ifcase #1 %
+		Nenhuma citação no texto.%
+	\or
+		Citado na página #2.%
+	\else
+		Citado #1 vezes nas páginas #2.%
+	\fi}%
+% ---
+
+% ---
+% Informações de dados para CAPA e FOLHA DE ROSTO
+% ---
+\titulo{Relatório Técnico - Projeto SmartEntry}
+\autor{Gabriel Corteletti Prezotti Palassi \and Gustavo Scardino \and João Pedro Selva Bernardino \and Rafael de Almeida Innecco}
+\local{Brasil}
+\data{2026}
+\instituicao{%
+  Universidade de São Paulo -- USP
+  \par
+  Escola Politécnica
+  \par
+  PCS3848 - Sistemas Embarcados}
+\tipotrabalho{Relatório técnico}
+% O preambulo deve conter o tipo do trabalho, o objetivo, 
+% o nome da instituição e a área de concentração 
+\preambulo{Projeto para implementação de um sistema de fechadura inteligente desenvolvido como trabalho final da matéria PCS3848.}
+% ---
+
+% ---
+% Configurações de aparência do PDF final
+
+% alterando o aspecto da cor azul
+\definecolor{blue}{RGB}{41,5,195}
+
+% informações do PDF
+\makeatletter
+\hypersetup{
+     	%pagebackref=true,
+		pdftitle={\@title}, 
+		pdfauthor={\@author},
+    	pdfsubject={\imprimirpreambulo},
+	    pdfcreator={LaTeX with abnTeX2},
+		pdfkeywords={abnt}{latex}{abntex}{abntex2}{relatório técnico}, 
+		colorlinks=true,       		% false: boxed links; true: colored links
+    	linkcolor=blue,          	% color of internal links
+    	citecolor=blue,        		% color of links to bibliography
+    	filecolor=magenta,      		% color of file links
+		urlcolor=blue,
+		bookmarksdepth=4
+}
+\makeatother
+% --- 
+
+% --- 
+% Espaçamentos entre linhas e parágrafos 
+% --- 
+
+% O tamanho do parágrafo é dado por:
+\setlength{\parindent}{1.3cm}
+
+% Controle do espaçamento entre um parágrafo e outro:
+\setlength{\parskip}{0.2cm}  % tente também \onelineskip
+
+% ---
+% compila o indice
+% ---
+\makeindex
+% ---
+
+% ----
+% Início do documento
+% ----
+\begin{document}
+
+% Seleciona o idioma do documento (conforme pacotes do babel)
+%\selectlanguage{english}
+\selectlanguage{brazil}
+
+% Retira espaço extra obsoleto entre as frases.
+\frenchspacing 
+
+% ----------------------------------------------------------
+% ELEMENTOS PRÉ-TEXTUAIS
+% ----------------------------------------------------------
+% \pretextual
+
+% ---
+% Capa
+% ---
+\imprimircapa
+% ---
+
+% ----------------------------------------------------------
+% ELEMENTOS TEXTUAIS
+% ----------------------------------------------------------
+\textual
+
+% ----------------------------------------------------------
+% Introdução (exemplo de capítulo sem numeração, mas presente no Sumário)
+% ----------------------------------------------------------
+\chapter*[Introdução]{Introdução}
+
+O objetivo deste documento é apresentar a especificação do projeto SmartEntry, uma fechadura inteligente desenvolvida no contexto da disciplina de sistemas embarcados. A proposta do projeto é criar um sistema capaz de controlar eletronicamente o mecanismo de travamento de uma porta, oferecendo diferentes formas de autenticação, ao mesmo tempo aplicando conceitos típicos da área de sistemas embarcados, como integração entre hardware e software, restrições de energia, comunicação entre módulos e confiabilidade operacional. O dispositivo funcionará utilizando um sistema de autenticação por token TOTP (Timed-based One-time Password), inserido por meio de um teclado físico. Para a configuração do sistema, incluindo a adição e remoção de usuários, foi desenvolvida uma interface web, que também permite solicitar a abertura remota da fechadura.
+
+% ----------------------------------------------------------
+% PARTE - preparação da pesquisa
+% ----------------------------------------------------------
+% \part{Preparação do relatório}
+
+% ----------------------------------------------------------
+% Capitulo com exemplos de comandos inseridos de arquivo externo 
+% ----------------------------------------------------------
+
+% \include{abntex2-modelo-include-comandos}
+
+
+% ----------------------------------------------------------
+% Parte de resultados
+% ----------------------------------------------------------
+% \part{Resultados}
+
+% ---
+% Capitulo de revisão de literatura
+% ---
+
+% ---
+\chapter{Requisitos do Sistema}
+% ---
+
+\section{Requisitos Funcionais}
+
+\begin{enumerate}
+    \item \textbf{Controle da fechadura}: O SmartEntry deve ser capaz de abrir e fechar o mecanismo de fechadura.
+    \item \textbf{Controle remoto}: O SmartEntry deve aceitar comandos remotos de travar/destravar vindos de um portal web/aplicativo ou controle autorizado.
+    \item \textbf{Entrada e validação de TOTP via teclado numérico}: O SmartEntry deve permitir a inserção de TOTP por um teclado físico e deve comparar o código digitado com o esperado e decidir se é válido.
+    \item \textbf{Gerenciamento de usuários}: O SmartEntry deve permitir cadastrar, atualizar e remover usuários autorizados, via portal web/aplicativo ou modo de configuração.
+    \item \textbf{Múltiplos usuários/credenciais}: O SmartEntry deve suportar 10 usuários/credenciais.
+    \item \textbf{Feedback ao usuário}: O SmartEntry deve indicar estados e resultados via buzzer (travado, destravado, erro, bloqueado, configuração, diferentes níveis de bateria baixa).
+    \item \textbf{Auto-travamento}: O SmartEntry deve travar automaticamente a fechadura período quando a porta estiver fechada e a fechadura destravada.
+    \item \textbf{Sensor de estado}: O SmartEntry deve detectar e reportar o estado do mecanismo (travado/destravado) por sensor ou inferência confiável a interface web/aplicativo.
+    \item \textbf{(Opcional) Autenticação por RFID}: o sistema deve permitir a autenticação por tags RFIDs associadas a usuários autorizados.
+\end{enumerate}
+
+\subsection{Requisitos Não Funcionais}
+
+\begin{enumerate}
+    \item \textbf{Tempo de resposta}: Após credencial válida (senha/RFID) ou comando remoto autorizado, o SmartEntry deve destravar em até 2 s.
+    \item \textbf{Disponibilidade}: O SmartEntry deve operar corretamente em pelo menos 99\% do tempo quando alimentado e dentro das condições ambientais especificadas.
+    \item \textbf{Segurança da comunicação remota}: A comunicação entre o microcontrolador e o portal web/aplicativo deve ser protegida por criptografia e autenticação (ex.: protocolo seguro), impedindo leitura, reuso de mensagens e alteração por terceiros.
+    \item \textbf{Robustez a falhas de energia}: Em caso de queda e retorno de energia, o SmartEntry deve retornar ao estado seguro configurado (ex.: permanecer travado) e não perder credenciais/configurações.
+    \item \textbf{Consumo e autonomia}: O SmartEntry deve operar por pelo menos 6 meses, mantendo funcionalidade essencial.
+\end{enumerate}
+
+\chapter{Projeto}
+
+\section{Metodologia de Projeto}
+
+Para a execução do projeto, escolheu-se a metodologia espiral, que consiste em refinar o protótipo do sistema progressivamente, introduzindo novas funcionalidades e testes a cada iteração. Desse modo, é possível rapidamente chegar a um sistema mínimo funcional e ir adicionando novos requisitos conforme o projeto progride.
+
+Essa metodologia é mais apropriada para esse projeto em relação à metodologia \textit{waterfall} pois permite a integração sucessiva de diferentes funcionalidades conforme o projeto progride, por exemplo, a integração de um sensor de leitura RFID após a implementação completa do TOTP. Em uma metodologia clássica como \textit{Waterfall}, a alteração de quesitos estruturais e comportamentais após o início de trabalhos físicos não seria inclusa.
+
+\section{Arquitetura}
+
+Aqui são apresentados alguns diagramas que representam diferentes visões da arquitetura do sistema. Destaca-se as Figuras \ref{fig:arq_global}, \ref{fig:arq_geral_fechadura} e \ref{fig:arq_geral_wifi} que permitem uma compreensão geral do funcionamento do sistema.
+
+\subsection{Arquitetura Global}
+
+\begin{figure}[htb]
+	\caption{\label{fig:arq_global} Arquitetura Global do Sistema}
+	\begin{center}
+	    \includegraphics[scale=0.4]{images/arquitetura_global.png}
+	\end{center}
+\end{figure}
+
+A arquitetura global do sistema SmartEntry prevê dois módulos conectados pelo protocolo ZigBee, conforme indicado na Figura \ref{fig:arq_global}. O módulo Fechadura é referente aos componentes do sistema que estão localizados na porta, executando a validação de acessos e o controle dos atuadores, enquanto o Módulo Wi-Fi é responsável por disponibilizar a interface web. A separação entre os dois módulos é uma das principais decisões de projeto realizadas, e foi feita por razões de economia de energia, já que manter a conexão Wi-Fi seria demasiadamente custoso e não permitiria a operação com a autonomia desejada. O protocolo ZigBee foi o escolhido para executar a comunicação entre as duas partes do sistema por ser amplamente adotado no ambiente de automação residencial e IoT, além de oferecer baixos custos energéticos.
+
+\subsection{Arquitetura da Fechadura}
+
+\begin{figure}[htb]
+	\caption{\label{fig:arq_geral_fechadura} Arquitetura Geral da Fechadura}
+	\begin{center}
+	    \includegraphics[scale=0.8]{images/arquitetura_fechadura_geral.png}
+	\end{center}
+\end{figure}
+
+Como mencionado anteriormente, o módulo da fechadura é responsável pela interação com o usuário no momento da abertura, assim como o armazenamento dos dados de usuários e outras configurações. Uma arquitetura de alto nível da fechadura pode ser visto na Figura \ref{fig:arq_geral_fechadura}, com as arquiteturas de \textit{hardware} e \textit{software} nas Figuras \ref{fig:arq_hardware_fechadura} e \ref{fig:arq_software_fechadura}, respectivamente.
+
+\begin{figure}[htb]
+	\caption{\label{fig:arq_hardware_fechadura} Arquitetura de Hardware da Fechadura}
+	\begin{center}
+	    \includegraphics[scale=0.8]{images/arquitetura_fechadura_hardware.png}
+	\end{center}
+\end{figure}
+
+A arquitetura de \textit{hardware} da fechadura é centrada em um microcontrolador, com o modelo selecionado sendo o ESP32-H2, da Esspressif, que foi escolhido por já possuir capacidade de comunicação no protocolo ZigBee e apresentar um consumo de energia baixo (em modo de \textit{light-sleep}, o consumo é de apenas 85 $\mu A$) \cite{esp32h2}. Além disso, estão inclusos diferentes entradas, como o teclado numérico, leitor RFID, botão de abertura interna, e saídas do sistema, como o buzzer que indica o estado do sistema e o atuador que controla a fechadura. O módulo ZigBee funciona tanto emissor quanto receptor, por representar um canal de comunicação bidirecional com o módulo Wi-Fi. Finalmente, uma bateria de pilhas será utilizada para alimentar todo o sistema.
+
+\begin{figure}[htb]
+	\caption{\label{fig:arq_software_fechadura} Arquitetura de Software da Fechadura}
+	\begin{center}
+	    \includegraphics[scale=0.8]{images/arquitetura_fechadura_software.png}
+	\end{center}
+\end{figure}
+
+A arquitetura de \textit{software} do módulo da fechadura é por sua vez baseada em um sistema operacional de tempo real (mais especificamente FreeRTOS, selecionado por possuir suporte oficial da Esspressif). A \textit{thread} principal é a responsável por realizar a ativação de cada uma das outras \textit{threads}, com exemplos sendo a \textit{thread} que recebe dados do teclado e realiza a identificação de usuários pelo mecnismo de TOTP, e a \textit{thread} responsável pelo controle do atuador. Os dados persistentes, como a lista de usuários e configurações de sistema serão armazenadas em uma memória flash.
+
+\subsection{Arquitetura do Módulo Wi-Fi}
+
+\begin{figure}[htb]
+	\caption{\label{fig:arq_geral_wifi} Arquitetura de Alto Nível do Módulo Wi-Fi (concepção inicial)}
+	\begin{center}
+	    \includegraphics[scale=0.5]{images/Arquitetura_geral_wifi.png}
+	\end{center}
+\end{figure}
+
+O módulo Wi-Fi hospeda a interface web e faz a ligação com a fechadura. O acesso ao painel é feito pela rede local, sem depender de um servidor externo. A Figura \ref{fig:arq_geral_wifi} apresenta a divisão inicial dessas funções; o bloco central, indicado como uC, corresponde ao Raspberry Pi utilizado no projeto.
+
+\begin{figure}[htb]
+	\caption{\label{fig:arq_hardware_wifi} Arquitetura de Hardware do Módulo Wi-Fi}
+	\begin{center}
+	    \includegraphics[scale=0.5]{images/Arquitetura_hardware_wifi.png}
+	\end{center}
+\end{figure}
+
+Um Raspberry Pi 3B+ foi escolhido como base do módulo Wi-Fi por já estar disponível ao grupo. A conexão Wi-Fi é integrada à placa, enquanto a comunicação ZigBee será feita por um dongle USB externo. O cartão SD armazena o sistema operacional, a aplicação e seu banco de dados. Esse módulo é alimentado pela rede elétrica, sem as restrições de autonomia da fechadura. A Figura \ref{fig:arq_hardware_wifi} mostra esses componentes, com o dongle representado pelo bloco de rádio.
+
+\begin{figure}[htb]
+	\caption{\label{fig:arq_software_wifi} Arquitetura de Software do Módulo Wi-Fi (concepção inicial)}
+	\begin{center}
+	    \includegraphics[scale=0.8]{images/Arquitetura_software_wi_fi.png}
+	\end{center}
+\end{figure}
+
+A Figura \ref{fig:arq_software_wifi} mostra a organização de software prevista no início do projeto. Na implementação, as funções foram divididas entre a aplicação web, desenvolvida com Next.js, e um serviço Node.js responsável pelas operações da fechadura. O Caddy recebe as conexões HTTPS e encaminha as requisições à aplicação web, que se comunica com o serviço por HTTP interno ao Raspberry Pi. O serviço mantém no SQLite uma cópia da lista de usuários, o último estado recebido da fechadura e o histórico de acessos. Os dois processos são iniciados pelo systemd, e a conexão Wi-Fi é gerenciada pelo sistema operacional.
+
+\section{Máquinas de estado}
+
+Nesta seção, serão inclusas algumas máquinas de estado em alto nível para esclarecer o funcionamento dinâmico do sistema. Estão contemplados o fluxo de autenticação da fechadura e a comunicação entre os dois módulos. Vale notar que as máquinas de estado apresentadas se aproximam de \textit{Finite State Machines}, no entanto não são seguidos todos os formalismos associados na geração dos diagramas.
+
+\subsection{Autenticação}
+
+\begin{figure}[htb]
+	\caption{\label{fig:state_machine_auth} Máquina de estados da autenticação de usuários}
+	\begin{center}
+	    \includegraphics[scale=0.3]{images/maquina_de_estados_auth.png}
+	\end{center}
+\end{figure}
+
+A Figura \ref{fig:state_machine_auth} contém a máquina de estados para o fluxo de autenticação e abertura da fechadura. O fluxo é iniciado a partir de uma interação do usuário, que pode ser feita de quatro formas: através da interface web, através do botão de desbloqueio interno, utilizando o teclado físico, e com o leitor RFID. No acesso pela interface web, a senha administrativa é verificada antes de permitir o comando de abertura. O botão interno permite a abertura sem autenticação. Por outro lado, para atingir o requisito de autenticação de 2 fatores, caso um dos dois outros métodos de autenticação seja utilizado, exige-se que o usuário forneça sua chave corresponde ao método faltante, caso contrário uma desistência será considerada e o sistema volta ao estado de espera. Uma vez que tanto uma tag RFID e uma senha TOTP tenham sido obtidas, o sistema fará a comparação com as informações locais para autorizar ou não a passagem. Se a autenticação falhar, o sistema irá realizar a sinalização para o usuário através de um aviso sonoro, e então voltar para o estado de espera. 
+
+\subsection{Comunicação}
+
+\begin{figure}[htb]
+	\caption{\label{fig:state_machine_comm} Máquina de estados da comunicação entre a fechadura e o módulo Wi-Fi}
+	\begin{center}
+	    \includegraphics[scale=0.4]{images/maquina_de_estados_comunicacao.png}
+	\end{center}
+\end{figure}
+
+A Figura \ref{fig:state_machine_comm} apresenta os fluxos previstos para a comunicação ZigBee entre os módulos. A fechadura deverá solicitar a sincronização do relógio na inicialização e periodicamente, para permitir a validação dos códigos TOTP. O módulo Wi-Fi também deverá enviar os comandos de abertura remota, cadastro e remoção de credenciais, além de receber o estado da fechadura e os eventos de acesso.
+
+Na implementação atual, a interface consulta o estado e a lista de usuários mantidos no Raspberry Pi. A atualização do painel a cada três segundos lê esse estado armazenado, enquanto o serviço recebe as alterações informadas pela fechadura. A lista é reconciliada na inicialização do serviço ou pelo botão de sincronização. Cadastro e remoção só alteram a cópia local após a confirmação da operação; a renomeação é feita apenas no Raspberry Pi. Esses fluxos estão implementados com o simulador, mas ainda precisam ser validados pela conexão ZigBee. A aplicação web, o serviço da fechadura e o Caddy foram implantados no Raspberry Pi 3B+ e iniciados pelo systemd, validando a execução do módulo Wi-Fi no hardware final. Nesse teste, o painel foi acessado por HTTPS a partir de outro dispositivo da rede local, com os fluxos de login, consulta de estado, destravamento e gerenciamento de usuários operando com o simulador da fechadura.
+\section{Interface com o usuário}
+
+\subsection{Fechadura}
+
+O módulo da fechadura possui três formas de se comunicar com usuários diretamente, sendo elas o teclado, um buzzer para feedback e o leitor RFID. O fluxo usual de interação com o usuário constitui no uso de um botão do teclado para acordar o módulo da fechadura, seguido pela senha digitada no teclado e o resultado comunicado por um tom do buzzer. Alternativamente, uma tag RFID pode ser utilizada para substituir a etapa de inserção da senha. A Figura \ref{fig:prototype-lock} ilustra um protótipo inicial da integração com o teclado para comunicação com o usuário.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/smart_entry_imagem.jpg}
+    \caption{Protótipo inicial do módulo da fechadura}
+    \label{fig:prototype-lock}
+\end{figure}
+
+\subsection{Módulo Wi-Fi}
+
+O módulo Wi-Fi disponibiliza uma interface web para administrar a fechadura, acessada pelo navegador com uma senha própria do painel (Figura \ref{fig:web-login}). Após o login, o usuário pode consultar o estado da fechadura e solicitar sua abertura pelo botão \textit{Destravar}, no painel mostrado na Figura \ref{fig:web-painel}. O estado é atualizado a cada três segundos enquanto a página está visível, e a interface informa quando há falha de comunicação.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{images/web_app_4.png}
+    \caption{Tela de login da interface web}
+    \label{fig:web-login}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{images/web_app_1.png}
+    \caption{Painel principal da interface web}
+    \label{fig:web-painel}
+\end{figure}
+
+A página de usuários (Figura \ref{fig:web-usuarios}) permite cadastrar, renomear e remover pessoas, com um limite de dez cadastros, identificados de 0 a 9. Para adicionar um usuário, são informados seu nome e uma posição livre. Ao final do cadastro, um QR code é exibido uma única vez para configurar o aplicativo autenticador. A interface orienta a entrada pelo teclado usando o identificador seguido do código TOTP e da tecla \texttt{\#}. Também é possível sincronizar a lista com a fechadura; os nomes ficam armazenados apenas no Raspberry Pi.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{images/web_app_2.png}
+    \caption{Página de gerenciamento de usuários}
+    \label{fig:web-usuarios}
+\end{figure}
+
+Por fim, a página de acessos (Figura \ref{fig:web-acessos}) mostra os últimos 200 registros, com horário, identificação do usuário quando disponível, método de entrada e resultado da tentativa. O painel principal apresenta um resumo dos acessos recentes e da quantidade de usuários cadastrados.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{images/web_app_3.png}
+    \caption{Página de histórico de acessos}
+    \label{fig:web-acessos}
+\end{figure}
+
+
+\section{Componentes}
+
+O grupo pretende autofinanciar a compra dos componentes. A tabela \ref{tab:bom} apresenta os componentes que serão necessários para a execução do projeto.
+
+\subsection{Tecnologias Utlizadas}
+
+Abaixo, encontra-se uma relação das principais tecnologias que serão utilizadas no desenvolvimento do projeto, separadas pelo módulo em que serão aplicadas. Destaca-se que a Fechadura será desenvolvida dentro do ecossistema da Espressif, enquanto o Módulo Wi-Fi será construído como um sistema Linux.
+
+\subsubsection*{Fechadura}
+
+\begin{itemize}
+  \item \textbf{Sistema Operacional:} FreeRTOS
+  \item \textbf{Framework:} ESP-IDF
+  \item \textbf{Linguagem:} C
+  \item \textbf{Biblioteca de Persistência:} \href{https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/storage/nvs_flash.html}{ESP-IDF NVS}
+  \item \textbf{Biblioteca ZigBee:} \href{https://github.com/espressif/esp-zigbee-sdk}{ESP ZigBee SDK}
+  \item \textbf{Biblioteca Criptográfica:} \href{https://github.com/kokke/tiny-HMAC-c}{tiny-HMAC-c} (inclui implementação de funções de \textit{hash})
+\end{itemize}
+
+\subsubsection*{Módulo Wi-Fi}
+
+\begin{itemize}
+  \item \textbf{Sistema Operacional:} Raspberry Pi OS (baseado em Debian Linux)
+  \item \textbf{Ambiente de execução:} Node.js
+  \item \textbf{Framework Web:} Next.js
+  \item \textbf{Linguagem:} TypeScript
+  \item \textbf{Persistência:} SQLite, com a biblioteca better-sqlite3
+  \item \textbf{Servidor HTTPS:} Caddy
+  \item \textbf{Biblioteca ZigBee prevista:} \href{https://github.com/Koenkk/zigbee-herdsman}{zigbee-herdsman}
+\end{itemize}
+
+\subsubsection{Protocolos de Comunicação}
+
+O acesso do navegador ao módulo Wi-Fi usa HTTPS, com certificados emitidos pela autoridade local do Caddy. Dentro do Raspberry Pi, a aplicação web e o serviço da fechadura usam HTTP, com ambos os processos restritos ao endereço local. A comunicação entre o Raspberry Pi e a fechadura está prevista em ZigBee, mas ainda não foi integrada. A interface já exige autenticação administrativa; a proteção dos comandos ZigBee permanece uma etapa pendente. Adicionalmente, o projeto prevê o uso do protocolo UART para comunicação com o leitor RFID.
+
+\subsection{Bill of Materials}
+
+A tabela \ref{tab:bom} contém a estimativa inicial dos materiais para a construção do projeto. O plano atual do módulo Wi-Fi prevê um dongle Sonoff ZBDongle-P no lugar do modelo Novadigital listado; o custo dessa substituição ainda precisa ser confirmado.
+
+\begin{table}[htb]
+    \centering
+    \begin{tabular}{|c|c|c|}
+        \hline
+        \textbf{Componente} & \textbf{Qtd.} & \textbf{Custo Unitário Estimado (R\$)} \\
+        \hline
+        ESP32-H2-DevKitM-1 & 1 & 47,00 \\ % 19 GPIOs disponíveis
+        \hline
+        Raspberry Pi 3B+ & 1 & Já adquirido \\
+        \hline
+        MFRC522 (opcional) & 1 & 13,50 \\ % 6 GPIOs
+        \hline
+        Teclado Matricial 16 teclas & 1 & Fornecido pelo laboratório \\ % 8 GPIOs
+        \hline
+        Atuador via Relé & 1 & Fornecido pelo laboratório \\ % 1 GPIO (+ GND e VCC)
+        \hline
+        Botão de abertura interna & 1 & Já adquirido \\ % 1 GPIO
+        \hline
+        Fonte de Alimentação & 1 & Já adquirido \\ % Para o módulo Wi-Fi 
+        \hline
+        Suporte para 4 pilhas AA & 1 & 5,00 \\
+        \hline
+        Conversor de tensão & 1 & 5,00 \\ % Regular a conexão entre pilhas e ESP
+        \hline
+        Cartão MicroSD & 1 & Já adquirido \\
+        \hline
+        Dongle Zigbee Novadigital Zigbee2mqtt & 1 & 109,99 \\
+        \hline
+        \textbf{Total} & & \textbf{180,49} \\
+        \hline
+    \end{tabular}
+    \caption{Materiais para a construção do projeto.}
+    \label{tab:bom}
+\end{table}
+
+\section{Etapas de Implementação}
+
+Para a implementação do projeto, foram concebidas diversas etapas que ao serem seguidas permitem o desenvolvimento do mesmo de forma incremental e com o mínimo de atrito possível, sendo elas listadas a seguir.
+
+\begin{enumerate}
+    \item \textbf{Preparação:} Representa o começo do projeto, e constitui na aquisição dos componentes e configuração dos ambientes de desenvolvimento;
+    \item \textbf{Configuração inicial do FreeRTOS:} Etapa inicial dos trabalhos no módulo da fechadura, ao final da mesma, o RTOS deve estar funcional no microcontrolador com uma tarefa simples em execução;
+    \item \textbf{Controle do atuador:} Criação de uma tarefa no módulo da fechadura para controlar a posição do servomotor;
+    \item \textbf{Integração do teclado:} Adição da capacidade de leitura do teclado numérico ao módulo da fechadura;
+    \item \textbf{Interface com Leitor RFID: (Opcional)} Implementação da tarefa responsável por interpretar os dados do leitor RFID;
+    \item \textbf{Implementação do algoritmo TOTP:} Desenvolvimento do código responsável por receber os dados lidos do teclado e gerar a senha temporária pelo algoritmo TOTP. Nesse ponto, será utilizada uma chave privada fixa para validação;
+    \item \textbf{Comunicação entre os módulos:} Implementação da comunicação entre o módulo Wi-Fi e a Fechadura, utilizando o protocolo ZigBee;
+    \item \textbf{Implementação da camada de persistência:} Registro de usuários e configurações na memória flash para o módulo de fechadura;
+    \item \textbf{Construção do fluxo de autenticação:} Implementação da autenticação em 2 fatores e controle do atuador a partir de seu resultado;
+    \item \textbf{Gerenciamento da conexão Wi-Fi:} Configuração da conexão de rede pelo sistema operacional do Raspberry Pi;
+    \item \textbf{\textit{Setup} do Servidor Web:} Configuração da aplicação Next.js e do Caddy para disponibilizar o painel por HTTPS;
+    \item \textbf{Desenvolvimento da aplicação web:} Implementação das páginas do painel, do serviço da fechadura e da persistência em SQLite no cartão SD;
+    \item \textbf{Construção do protótipo:} Combinação dos componentes desenvolvidos nas outras etapas e construção do protótipo para apresentação na feira;
+    \item \textbf{Testes:} Execução de testes para garantir o funcionamento correto do sistema e realização de eventuais ajustes necessários.
+\end{enumerate}
+
+A relação entre cada uma dessas etapas pode ser visualizada através do diagrama de precedência na Figura \ref{fig:precedence}. Nele, vale notar que o caminho crítico para a implementação é composto pelas etapas: Preparação, Configuração inicial do FreeRTOS, Controle do Atuador, Comunicação entre módulos, Implementação da camada de persistência, construção do fluxo de autenticação, Construção do protótipo e Testes.  
+
+\begin{figure}[htb]
+	\caption{\label{fig:precedence} Diagrama de precedência para as etapas de implementação.}
+	\begin{center}
+	    \includegraphics[scale=0.2]{images/etapas_implementacao.png}
+	\end{center}
+\end{figure}
+
+O cronograma original previsto para o projeto é apresentado na tabela \ref{tab:schedule}. Sua versão atualizada considerando as atividades realizadas é mostrada na tabela \ref{tab:schedule-new}.
+
+\begin{table}[htb]
+    \centering
+    \begin{tabular}{|c|P{15cm} |}
+         \hline
+         \textbf{Aula} & \textbf{Atividades} \\
+         \hline
+         3 & Configuração dos ambientes de desenvolvimento Configuração inicial do FreeRTOS e Gerenciamento da conexão Wi-Fi \\
+         \hline
+         4 & Setup do Servidor Web, Desenvolvimento da Aplicação Web (Parte 1), Integração do teclado \\
+         \hline
+         5 & Desenvolvimento da Aplicação Web (Parte 2), Controle do Atuador \\
+         \hline
+         6 & Implementação do algoritmo TOTP (Parte 1), Comunicação entre módulos (Parte 1) \\
+         \hline
+         7 & P1 - Apresentação da especificação e detalhamento \\
+         \hline
+         8 & Implementação do algoritmo TOPT (Parte 2), Comunicação entre módulos (Parte 2) \\
+         \hline
+         9 & Comunicação entre módulos (Parte 3) \\
+         \hline
+         10 & Interface com Leitor RFID (Opcional), Implementação da camada de persistência \\
+         \hline
+         11 & Construção do fluxo de autenticação \\
+         \hline
+         12 & Construção final do protóptipo físico \\
+         \hline
+         13 & Teste e ajustes finais \\
+         \hline
+         14 & P2 - Apresentação e demonstração \\
+         \hline
+    \end{tabular}
+    \caption{Cronograma de Implementação Original}
+    \label{tab:schedule}
+\end{table}
+
+\begin{table}[htb]
+    \centering
+    \begin{tabular}{|c|P{15cm} |}
+         \hline
+         \textbf{Aula} & \textbf{Atividades} \\
+         \hline
+         3 & Configuração dos ambientes de desenvolvimento Configuração inicial do FreeRTOS e Gerenciamento da conexão Wi-Fi \\
+         \hline
+         4 & Setup do Servidor Web, Desenvolvimento da Aplicação Web (Parte 1), Integração do teclado, Implementação do Algoritmo TOTP (parte 1) \\
+         \hline
+         5 & Desenvolvimento da Aplicação Web (Parte 2), Implementação do Algoritmo TOTP (parte 2) \\
+         \hline
+         6 & Comunicação entre módulos (Parte 1), Controle do atuador (Parte 1), Implantação e teste dos servidores no Raspberry Pi \\
+         \hline
+         7 & P1 - Apresentação da especificação e detalhamento \\
+         \hline
+         8 & Comunicação entre módulos (Parte 2), Implementação da sincronização do relógio da fechadura \\
+         \hline
+         9 & Comunicação entre módulos (Parte 3), Controle do atuador (Parte 2)\\
+         \hline
+         10 & Interface com Leitor RFID (Opcional), Implementação da camada de persistência \\
+         \hline
+         11 & Construção do fluxo de autenticação \\
+         \hline
+         12 & Construção final do protóptipo físico \\
+         \hline
+         13 & Teste e ajustes finais \\
+         \hline
+         14 & P2 - Apresentação e demonstração \\
+         \hline
+    \end{tabular}
+    \caption{Cronograma de Implementação Atualizado}
+    \label{tab:schedule-new}
+\end{table}
+
+Observação: as atividades previstas até a aula 6 foram concluídas.
+
+% \begin{table}[htb]
+%     \centering
+%     \begin{tabular}{|P{12.8cm}|c|c|c|c|}
+%          \hline
+%          \textbf{Atividade} & GS & GP & JB & RI \\
+%          \hline
+%          Configuração Inicial FreeRTOS &   &   & X & X \\
+%          \hline
+%          Gerenciamento da conexão Wi-Fi & X & X &   &  \\
+%          \hline
+%          Integração do sensor de fechamento &  &  & X &   \\ 
+%          \hline
+%          Controle do atuador da fechadura &  &  &   & X \\ 
+%          \hline
+%          Integração do teclado da fechadura &  &  & X &   \\ 
+%          \hline
+%          Setup do servidor web & X & X &  &  \\ 
+%          \hline
+%          Desenvolvimento da aplicação web & X & X &   &  \\ 
+%          \hline
+%          Implementação de algoritmo TOTP &   &   & X & X \\ 
+%          \hline
+%          Comunicação entre fechadura e servidor & X & X & X & X \\ 
+%          \hline
+%          Implementação de camada de persistência &   & X &   & X \\ 
+%          \hline
+%          Construção de fluxo de autenticação & X &   & X &  \\ 
+%          \hline
+%          Construção de protótipo físico & X & X  & X & X \\ 
+%          \hline
+%          (Opcional) Integração com sensor RFID & X &    &   & X \\ 
+%          \hline
+%          (Opcional) Construção de fluxo de autenticação via RFID & & X & X &  \\ 
+%          \hline
+%     \end{tabular}
+%     \caption{Divisão de tarefas entre membros do grupo, indicados por suas iniciais}
+%     
+%     \label{tab:tasks}
+% \end{table}
+
+\section{Problemas enfrentados}
+
+Durante a implementação do projeto até o momento, três principais problemas se destacam: a leitura de teclas incorretas pelo teclado, o controle do atuador baseado em relé, e a sincronização do relógio do microcontrolador da fechadura. O primeiro problema consistia na leitura da primeira tecla em uma fileira do teclado se qualquer outra tecla da fileira era segurada. 
+Após inspeção, determinou-se que o problema era que a varredura de teclas estava sendo feita de forma demasiadamente rápida, e como solução foi feito um procedimento de \textit{debounce} e o evento de detecção de tecla passou do momento em que a tecla é pressionada para o momento em que ela é solta.
+
+O segundo problema se refere a uma questão elétrica na alimentação e controle do relé. A entrada de controle do relé obtido admite uma tensão de 5V, no entanto, os pinos de saída da placa ESP produzem uma voltagem de apenas 3.3V, o que impede o funcionamento correto do relé. Até o momento de produção deste relatório, esse problema ainda não foi resolvido, mas pretende-se adquirir e integrar um conversão de tensão ao sistema.
+
+O terceiro problema se refere ao fato de que cálculo do TOTP depende de o relógio do microcontrolador da fechadura estar corretamente sincronizado com o tempo absoluto atual. Entretanto, o microcontrolador não contém um oscilador a bateria que o mantenha sincronizado, sendo necessário re-sincronizar o relógio com uma referência externa cada vez que o sistema é inicializado, e também periodicamente para evitar desvios. Isso será feito por intermédio do módulo Wi-Fi, porém, enquanto a comunicação com este via ZigBee não foi implementada ainda, o TOTP não poderá ser integralmente testado, apesar de já estar implementado.
+
+No módulo Wi-Fi, o painel já permite solicitar o destravamento, mas ainda não oferece um comando remoto para travar, previsto nos requisitos. O serviço aguarda até 15 segundos pela confirmação de uma operação; esse limite é um tempo de espera para tratar falhas, e não uma medida da latência de abertura. O atendimento ao requisito de resposta em até 2 segundos e a segurança da comunicação ZigBee deverão ser verificados com os dois módulos integrados.
+
+\bibliography{abntex2-modelo-references}
+
+\end{document}

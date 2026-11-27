@@ -1,6 +1,6 @@
 # Proposta SmartEntry Zigbee v1
 
-Contrato implementado no lado Raspberry em 23/10/2026, **pendente de adoção pelo firmware ESP32-H2**. O firmware atual de exemplo (`0xFF00`, `queryData`) não implementa este contrato. A ativação exige `SMART_ENTRY_TRANSPORT=zigbee` e `SMART_ENTRY_ZIGBEE_PROTOCOL=smart-entry-v1`. O transporte padrão continua sendo o simulador.
+Contrato implementado no Raspberry Pi. Na revisão de 27/11/2026, o firmware do ESP32-H2 já continha os clusters v1, o envelope autenticado, o contador persistente e os handlers de cadastro, remoção, sincronização e abertura. A conformidade ainda depende dos ajustes de boot, configuração Zigbee, prazo dos comandos, credenciais e teclado descritos no [plano de desenvolvimento](plano-desenvolvimento.md#achados-da-revisão-de-2711). A integração física continua pendente. O transporte padrão é o simulador.
 
 ## Rede e ZCL
 
@@ -74,6 +74,8 @@ Sucesso de abertura significa o estado que o firmware consegue confirmar. Sem se
 
 O firmware deve serializar os comandos. Não executar um comando antigo em paralelo depois de responder a um mais novo.
 
+Na implementação revisada do ESP, o prazo é ecoado na resposta e ainda precisa ser validado antes da execução. A validação do contador já existe. [Servidor Zigbee do ESP](../../../fechadura/main/communication/data_stream_server.c)
+
 1. Validar versão, campos, comprimentos, origem autorizada e HMAC.
 2. Exigir contador maior que o último persistido. Para duplicata exata, pode devolver resposta final já armazenada, sem repetir efeito. Sem resposta em cache, responder replay e nunca repetir a operação.
 3. Para alterações/abertura, exigir relógio confiável e `agora < deadline ≤ agora + 10 segundos`. O Pi gera deadline `hora_NTP + 8 segundos`. A diferença entre os relógios deve ser limitada a 2 s; se o firmware não puder garantir essa precisão, deve recusar alterações e solicitar hora.
@@ -103,7 +105,7 @@ Conexão só é anunciada após evidência autenticada; fica desatualizada após
 
 ## Hora e TOTP
 
-Segredo por usuário: 32 bytes, HMAC-SHA1, seis dígitos, período 30 s. Teclado proposto: `<slot><código>#`, tolerância ±1 período, com proteção contra reutilização do mesmo código por slot no firmware. Essa proteção e o teclado ainda precisam ser implementados/validados pelo time ESP.
+O TOTP usa segredo de 32 bytes por usuário, HMAC-SHA1, seis dígitos e período de 30 s. O fluxo proposto exige `<slot><código>#`, tolerância de ±1 período e bloqueio de reutilização do mesmo código por slot. Na revisão de 27/11, o teclado ainda usava o validador de seis dígitos do fluxo anterior. A função que verifica o código e sua reutilização por slot ainda precisa ser ligada ao fluxo principal. [Teclado no firmware](../../../fechadura/main/smart_entry_main.c) · [Validador por slot](../../../fechadura/main/communication/lock_controller.c)
 
 Fechadura lê diretamente do coordenador endpoint 1, cluster `0x000A`, atributos `time` (0, UTC) e `timeStatus` (1, bitmap8), no boot e periodicamente para manter a precisão requerida. A frequência definitiva depende de medir a deriva do relógio; iniciar bancada com leitura a cada 5 minutos e após falha de relógio. Não aceitar hora inválida nem saltos grandes sem procedimento definido de recuperação.
 
@@ -112,6 +114,8 @@ O Pi consulta `timedatectl show --property=NTPSynchronized --value`, com timeout
 O herdsman responde hora automaticamente por padrão. O serviço e a CLI instalam `customReadResponse` antes do handler padrão, inclusive em dispositivos carregados do banco e no primeiro evento `message`. Falhas nunca voltam à hora automática. O cluster Time depende da autenticação da própria rede Zigbee; ele não recebe a assinatura deste envelope. A segurança do ingresso e da chave de rede continua necessária.
 
 ## Provisionamento e ativação
+
+A ativação real exige `SMART_ENTRY_TRANSPORT=zigbee`, `SMART_ENTRY_ZIGBEE_PROTOCOL=smart-entry-v1`, firmware com os achados de segurança corrigidos e validação em bancada. O firmware revisado ainda inclui usuários de teste, chave de aplicação padrão e log de códigos TOTP.
 
 Provisionar a chave de aplicação em bancada por um canal físico confiável para a NVS do ESP e para um arquivo de 32 bytes brutos no Pi, modo 600, legível apenas por `smart-entry`. Não é um segredo TOTP e não é derivada do IEEE ou de senha humana. O procedimento físico exato é responsabilidade conjunta com o firmware; não há distribuição automática dessa chave pelo rádio nesta revisão.
 
