@@ -5,28 +5,31 @@
 #include "event_manager.h"
 #include "storage.h"
 #include "time_sync.h"
+#include <stdatomic.h>
 #include <string.h>
 
 static const char *TAG = "SE_LOCK_CTRL";
-static uint8_t s_lock_state = SMART_ENTRY_DOOR_LOCKED;
+static atomic_uchar s_lock_state = SMART_ENTRY_DOOR_LOCKED;
 
 void smart_entry_lock_init(void) {
-    s_lock_state = SMART_ENTRY_DOOR_LOCKED;
+    smart_entry_set_lock_state(SMART_ENTRY_DOOR_LOCKED);
     ESP_LOGI(TAG, "Lock controller initialized (state: LOCKED)");
 }
 
-uint8_t smart_entry_get_lock_state(void) { return s_lock_state; }
+uint8_t smart_entry_get_lock_state(void) {
+    return atomic_load(&s_lock_state);
+}
 
-void smart_entry_set_lock_state(uint8_t locked) { s_lock_state = locked; }
+void smart_entry_set_lock_state(uint8_t locked) {
+    atomic_store(&s_lock_state, locked);
+}
 
 bool smart_entry_perform_unlock(void) {
     ESP_LOGI(TAG, "Actuating physical unlock mechanism...");
-    s_lock_state = SMART_ENTRY_DOOR_UNLOCKED;
-
     openDoor();
 
     /* Notify coordinator of status change */
-    smart_entry_send_status_event(s_lock_state);
+    smart_entry_send_status_event(smart_entry_get_lock_state());
 
     return true;
 }

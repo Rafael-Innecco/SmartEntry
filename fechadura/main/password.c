@@ -1,9 +1,9 @@
+#include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
 #include <time.h>
 
 #include "esp_log.h"
-#include "ezbee/zcl/cluster/metering_desc.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -13,7 +13,7 @@
 
 #define TAG "totp"
 
-int checkCode(uint8_t *c) {
+int findCodeSlot(const uint8_t *digits) {
     uint64_t now = time(NULL);
     uint8_t code[TOTP_CODELEN];
 
@@ -23,25 +23,27 @@ int checkCode(uint8_t *c) {
     DbUser user;
 
     while (nextUser(&iter) == ESP_OK) {
+        if (loadUser(iter.id, &user) != ESP_OK) {
+            continue;
+        }
         for (int attempt = 0; attempt < 3; attempt++) {
             uint64_t ref = now - 30 + attempt * 30;
 
-            ESP_ERROR_CHECK(loadUser(iter.id, &user));
             compute_totp(user.key, ref, code);
 
             bool matches = true;
             for (int i = 0; i < TOTP_CODELEN; i++) {
-                if (c[i] != code[i]) {
+                if (digits[i] != code[i]) {
                     matches = false;
                 }
             }
 
             if (matches)
-                return 1;
+                return iter.id;
         }
     }
 
-    return 0;
+    return -1;
 }
 
 // dummy task to print the TOTP code

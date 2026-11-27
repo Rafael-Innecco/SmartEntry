@@ -21,6 +21,7 @@
 #include <string.h>
 
 #include "communication/communication.h"
+#include "communication/event_manager.h"
 #include "db.h"
 #include "keyboard.h"
 #include "lock.h"
@@ -116,8 +117,12 @@ void app_main(void) {
 
             i = (i + 1) % TOTP_CODELEN;
 
-            if ((i == 0) && checkCode(pass)) {
-                openDoor();
+            if (i == 0) {
+                int slot = findCodeSlot(pass);
+                if (slot >= 0) {
+                    openDoor();
+                }
+                smart_entry_report_keypad_attempt(slot);
             }
         }
     }

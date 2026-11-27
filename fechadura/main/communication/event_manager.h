@@ -50,6 +50,12 @@ bool smart_entry_send_status_event(uint8_t locked);
 bool smart_entry_send_access_event(uint8_t slot, uint8_t method,
                                    uint8_t result);
 
+/** Report a keypad result from the application task. Use -1 for a rejected code. */
+void smart_entry_report_keypad_attempt(int matched_slot);
+
+/** Report the current latch state after a local operation. */
+void smart_entry_report_local_lock_state(void);
+
 #ifdef __cplusplus
 }
 #endif

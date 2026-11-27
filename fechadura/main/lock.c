@@ -1,6 +1,5 @@
 #include "communication/event_manager.h"
 #include "communication/lock_controller.h"
-#include "communication/storage.h"
 #include "driver/gpio.h"
 #include "driver/mcpwm_prelude.h"
 #include "esp_log.h"
@@ -108,19 +107,20 @@ int initLock(void) {
 void openDoor() {
     xSemaphoreTake(lock_semaph, portMAX_DELAY);
     set_servo_angle(OPEN_ANGLE);
+    smart_entry_set_lock_state(SMART_ENTRY_DOOR_UNLOCKED);
     if (xSemaphoreGive(lock_semaph) != pdTRUE) {
         ESP_LOGE(TAG, "failed to release lock semaph (open)");
     }
     ESP_LOGI(TAG, "opened");
-    smart_entry_set_lock_state(0);
 }
 
 void closeDoor() {
     xSemaphoreTake(lock_semaph, portMAX_DELAY);
     set_servo_angle(CLOSED_ANGLE);
+    smart_entry_set_lock_state(SMART_ENTRY_DOOR_LOCKED);
     if (xSemaphoreGive(lock_semaph) != pdTRUE) {
         ESP_LOGE(TAG, "failed to release lock semaph (close)");
     }
     ESP_LOGI(TAG, "closed");
-    smart_entry_set_lock_state(1);
+    smart_entry_report_local_lock_state();
 }

@@ -2,17 +2,19 @@
 #include "crypto.h"
 #include "esp_log.h"
 #include "esp_zigbee.h"
+#include "lock_controller.h"
 #include "storage.h"
+#include <stdatomic.h>
 #include <string.h>
 
 static const char *TAG = "SE_EVENT";
 
-static bool s_session_active = false;
+static atomic_bool s_session_active = false;
 static uint8_t s_session_challenge[SMART_ENTRY_SESSION_CHALLENGE_LEN];
 static uint32_t s_event_seq = 1;
 
 void smart_entry_event_init(void) {
-    s_session_active = false;
+    atomic_store(&s_session_active, false);
     memset(s_session_challenge, 0, sizeof(s_session_challenge));
     s_event_seq = 1;
     ESP_LOGI(TAG, "Event manager initialized (no active session)");
@@ -24,15 +26,17 @@ void smart_entry_event_adopt_session(
         return;
     memcpy(s_session_challenge, session_8B, SMART_ENTRY_SESSION_CHALLENGE_LEN);
     s_event_seq = 1;
-    s_session_active = true;
+    atomic_store(&s_session_active, true);
     ESP_LOGI(TAG,
              "Adopted new event session from listSlots; sequence reset to 1");
 }
 
-bool smart_entry_event_is_session_active(void) { return s_session_active; }
+bool smart_entry_event_is_session_active(void) {
+    return atomic_load(&s_session_active);
+}
 
 static bool send_envelope_event(const smart_entry_envelope_t *env) {
-    if (!s_session_active) {
+    if (!smart_entry_event_is_session_active()) {
         ESP_LOGW(TAG, "Cannot send event: no active session from coordinator");
         return false;
     }
@@ -111,7 +115,7 @@ static bool send_envelope_event(const smart_entry_envelope_t *env) {
 }
 
 bool smart_entry_send_status_event(uint8_t locked) {
-    if (!s_session_active)
+    if (!smart_entry_event_is_session_active())
         return false;
 
     smart_entry_envelope_t env = {
@@ -131,7 +135,7 @@ bool smart_entry_send_status_event(uint8_t locked) {
 
 bool smart_entry_send_access_event(uint8_t slot, uint8_t method,
                                    uint8_t result) {
-    if (!s_session_active)
+    if (!smart_entry_event_is_session_active())
         return false;
 
     smart_entry_envelope_t env = {
@@ -147,4 +151,46 @@ bool smart_entry_send_access_event(uint8_t slot, uint8_t method,
     env.data[1] = result;
 
     return send_envelope_event(&env);
+}
+
+static void report_local_lock_state(void *ctx) {
+    (void)ctx;
+    smart_entry_send_status_event(smart_entry_get_lock_state());
+}
+
+static void report_keypad_access_granted(void *ctx) {
+    uint8_t slot = (uint8_t)(uintptr_t)ctx;
+    smart_entry_send_access_event(slot, SMART_ENTRY_ACCESS_METHOD_TOTP,
+                                  SMART_ENTRY_ACCESS_RESULT_SUCCESS);
+    report_local_lock_state(NULL);
+}
+
+static void report_keypad_access_denied(void *ctx) {
+    (void)ctx;
+    smart_entry_send_access_event(SMART_ENTRY_SLOT_UNASSIGNED,
+                                  SMART_ENTRY_ACCESS_METHOD_TOTP,
+                                  SMART_ENTRY_ACCESS_RESULT_FAILURE);
+}
+
+static void queue_local_event(esp_zigbee_callback_t callback, void *ctx) {
+    // A listSlots request can establish a session only after the Zigbee task starts.
+    if (smart_entry_event_is_session_active() &&
+        esp_zigbee_task_queue_post(callback, ctx) != ESP_OK) {
+        ESP_LOGW(TAG, "Could not queue local lock event");
+    }
+}
+
+void smart_entry_report_keypad_attempt(int matched_slot) {
+    if (matched_slot < 0) {
+        queue_local_event(report_keypad_access_denied, NULL);
+        return;
+    }
+    uint8_t slot = matched_slot < SMART_ENTRY_MAX_SLOTS
+                       ? (uint8_t)matched_slot
+                       : SMART_ENTRY_SLOT_UNASSIGNED;
+    queue_local_event(report_keypad_access_granted, (void *)(uintptr_t)slot);
+}
+
+void smart_entry_report_local_lock_state(void) {
+    queue_local_event(report_local_lock_state, NULL);
 }
