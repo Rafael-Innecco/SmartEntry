@@ -70,7 +70,7 @@ A [proposta v1 completa](protocolo-zigbee-v1.md) define mensagens, confirmação
 
 Depois de implementar o firmware e validar em bancada, configure as variáveis comentadas em `deploy/zigbee.env.example`. Provisione uma chave de aplicação exclusiva de 32 bytes brutos nos dois lados, por canal físico confiável; no Pi, arquivo legível apenas por `smart-entry`, modo 600. O caminho é `SMART_ENTRY_LOCK_HMAC_KEY_PATH`. Não há distribuição automática da chave pelo rádio.
 
-O serviço mantém pareamento fechado e faz sync no início/reconexão e a cada 30 s. O status de conexão exige resposta/evento autenticado nos últimos 90 s. Sem NTP confirmado, alterações são bloqueadas e a hora Time é inválida; sync continua disponível. O serviço e a CLI interceptam o comportamento automático de hora do herdsman. Logs do driver que poderiam conter credenciais são suprimidos.
+O serviço mantém pareamento fechado, faz sync no início e na reconexão e aguarda 5 s após cada ciclo para iniciar o próximo. O status de conexão exige resposta/evento autenticado nos últimos 90 s. Sem NTP confirmado, alterações são bloqueadas e a hora Time é inválida; sync continua disponível. O serviço e a CLI interceptam o comportamento automático de hora do herdsman. Logs do driver que poderiam conter credenciais são suprimidos.
 
 Antes de usar `pair`, `probe` ou `diagnose` na mesma serial, pare o serviço real. Para voltar ao simulador, use `SMART_ENTRY_TRANSPORT=fake`. Não copie dados de coordenador para um diretório novo para contornar um lock.
 

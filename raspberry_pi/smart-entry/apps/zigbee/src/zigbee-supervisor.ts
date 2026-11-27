@@ -28,7 +28,7 @@ export async function superviseRadio(options: {
         } catch {
           report("Zigbee sync pending; existing replica retained")
         }
-        await sleep(options.pollMs ?? 30_000, undefined, {
+        await sleep(options.pollMs ?? 5_000, undefined, {
           signal: AbortSignal.any([signal, radio.disconnectSignal]),
         })
       }
