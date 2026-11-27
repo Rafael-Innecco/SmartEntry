@@ -85,8 +85,7 @@ export function RegisterUserDialog({ freeSlots }: { freeSlots: number[] }) {
               </code>
             </div>
             <p className="text-xs text-muted-foreground">
-              Para entrar, a pessoa digita na fechadura o slot e o código do app, seguidos de #. Exemplo:{" "}
-              <span className="font-mono">{created.slot}123456#</span>
+              Para abrir a fechadura, digite os seis dígitos exibidos no app autenticador.
             </p>
             <DialogFooter>
               <Button onClick={finish}>Já escaneei</Button>

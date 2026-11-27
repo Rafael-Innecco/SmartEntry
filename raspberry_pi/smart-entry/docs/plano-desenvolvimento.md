@@ -29,7 +29,7 @@ Na revisão de 27/11, passaram 96 testes locais no Windows (14 em `apps/web`, 22
 | Build e papel Zigbee | O `sdkconfig` seleciona a biblioteca de coordenador/roteador. O firmware pede dispositivo final. Os arquivos `.a` exigidos pelo CMake estavam ausentes na cópia revisada. [sdkconfig](../../../fechadura/sdkconfig) · [Configuração Zigbee](../../../fechadura/main/communication/communication.h) | Restaurar as bibliotecas, alinhar o perfil e validar o pareamento. |
 | Prazo dos comandos | O ESP ecoa o prazo na resposta e pode executar um comando autenticado que já venceu. [Servidor Zigbee do ESP](../../../fechadura/main/communication/data_stream_server.c) | Validar relógio e prazo antes de aplicar alterações ou abrir a porta. |
 | Credenciais de teste | O boot inclui usuários de teste. O firmware tem uma chave de aplicação padrão e registra códigos TOTP no log serial. [Banco](../../../fechadura/main/db.c) · [Chave da aplicação](../../../fechadura/main/communication/storage.c) · [Log TOTP](../../../fechadura/main/password.c) | Remover esses caminhos da configuração de uso real e validar o provisionamento. |
-| Teclado | O painel orienta `<slot><código>#`. O fluxo atual valida a cada seis dígitos e usa `#` para fechar a porta. [Painel](../apps/web/components/register-user-dialog.tsx) · [Firmware](../../../fechadura/main/smart_entry_main.c) | Alinhar o fluxo e validar cadastro, código e evento de acesso em bancada. |
+| Teclado | A instrução do painel foi alinhada ao firmware. Para abrir, digite os seis dígitos do app autenticador. O firmware identifica o slot pelo código e usa `#` para fechar a porta. [Painel](../apps/web/components/register-user-dialog.tsx) · [Firmware](../../../fechadura/main/smart_entry_main.c) | Validar cadastro, código e evento de acesso em bancada. |
 | Estado no painel | Com o simulador desconectado, `/health` informou `lockConnected: false` e `/status` devolveu HTTP 200 com o estado salvo. [API](../apps/zigbee/src/server.ts) · [Painel](../apps/web/components/status-panel.tsx) | Sinalizar que o estado exibido está desatualizado durante a desconexão. |
 | Teste embarcado | A suíte ainda procura a mensagem `Hello world!` do projeto de exemplo. [Suíte](../../../fechadura/pytest_smart_entry.py) | Atualizar a suíte para verificar o boot e o fluxo do firmware atual. |
 
@@ -173,7 +173,7 @@ Depende das Fases 3 e 4.
 
 Depende das Fases 4 e 5.
 
-- [ ] Cadastro → QR no celular → `<slot><código>#` na fechadura → porta abre → log
+- [ ] Cadastro → QR no celular → seis dígitos do app na fechadura → porta abre → log
 - [ ] Latência do destravamento remoto medida
 - [ ] Fechadura desligada: erro claro e dados consistentes
 - [ ] 11º usuário rejeitado
@@ -201,7 +201,7 @@ As marcadas com "(firmware)" são propostas que o time do firmware precisa confi
 | B5 | Criptografia (RNF3) | Chave de rede aleatória, pareamento só no cadastro, HMAC + contador nos comandos, HTTPS via Caddy. |
 | B6 | Cadastro (firmware) | O Pi gera o segredo TOTP de 32 bytes, envia à fechadura e mostra o QR uma vez. O segredo não fica guardado no Pi. |
 | B7 | Log de acessos | Sim: últimos 500 eventos, com o nome do slot gravado no momento do evento. |
-| B8 | Autenticação (firmware) | Só TOTP por enquanto, digitado como `<slot><código>#`. RFID fica opcional para o fim. |
+| B8 | Autenticação (firmware) | Digitar os seis dígitos do TOTP. A fechadura identifica o slot pelo código. RFID fica opcional para o fim. |
 | B9 | Status na web | Atualização a cada 3 s e logo depois de destravar. |
 | B10 | Hora do TOTP (firmware) | Sem módulo RTC. O Pi só informa a hora se sincronizada por NTP; a fechadura recusa saltos grandes. |
 

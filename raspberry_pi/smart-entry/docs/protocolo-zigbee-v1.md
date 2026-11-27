@@ -105,7 +105,7 @@ Conexão só é anunciada após evidência autenticada; fica desatualizada após
 
 ## Hora e TOTP
 
-O TOTP usa segredo de 32 bytes por usuário, HMAC-SHA1, seis dígitos e período de 30 s. O fluxo proposto exige `<slot><código>#`, tolerância de ±1 período e bloqueio de reutilização do mesmo código por slot. Na revisão de 27/11, o teclado ainda usava o validador de seis dígitos do fluxo anterior. A função que verifica o código e sua reutilização por slot ainda precisa ser ligada ao fluxo principal. [Teclado no firmware](../../../fechadura/main/smart_entry_main.c) · [Validador por slot](../../../fechadura/main/communication/lock_controller.c)
+O TOTP usa segredo de 32 bytes por usuário, HMAC-SHA1, seis dígitos e período de 30 s. Digite os seis dígitos para abrir. Ao receber o sexto dígito, o firmware procura o código entre os usuários cadastrados, com tolerância de ±1 período, e identifica o slot internamente. A tecla `#` fecha a porta. O bloqueio de reutilização do mesmo código por slot ainda precisa ser integrado ao fluxo ativo. [Teclado no firmware](../../../fechadura/main/smart_entry_main.c) · [Validação TOTP](../../../fechadura/main/password.c)
 
 Fechadura lê diretamente do coordenador endpoint 1, cluster `0x000A`, atributos `time` (0, UTC) e `timeStatus` (1, bitmap8), no boot e periodicamente para manter a precisão requerida. A frequência definitiva depende de medir a deriva do relógio; iniciar bancada com leitura a cada 5 minutos e após falha de relógio. Não aceitar hora inválida nem saltos grandes sem procedimento definido de recuperação.
 
