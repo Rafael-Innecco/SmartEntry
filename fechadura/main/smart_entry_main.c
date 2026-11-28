@@ -28,6 +28,7 @@
 #include "lock.h"
 #include "password.h"
 #include "sleep.h"
+#include "status_led.h"
 #include "totp/totp.h"
 
 #define TAG "main"
@@ -66,9 +67,9 @@ void app_main(void) {
     printf("Minimum free heap size: %" PRIu32 " bytes\n",
            esp_get_minimum_free_heap_size());
 
-    int wakeup_cause = esp_sleep_get_wakeup_causes();
+    status_led_init();
 
-    setup_deep_sleep_wakeup();
+    setup_light_sleep_wakeup();
 
     printf("initializing kbd...\n");
     if (initializeKbdGpio()) {
@@ -100,47 +101,60 @@ void app_main(void) {
     uint8_t pass[TOTP_CODELEN];
     int i = 0;
 
-    int ticks;
-    int ticks_to_sleep = wakeup_cause != 16 ? 200 : 30;
-    // wait for ~20 seconds
-    for (ticks = 0; ticks < ticks_to_sleep; ticks++) {
-        // for (;;) {
-        vTaskDelay(100 / portTICK_PERIOD_MS);
-        ESP_LOGI(TAG, "Wake cause: %d // ttw: %d", wakeup_cause,
-                 ticks_to_sleep);
+    int wakeup_cause = esp_sleep_get_wakeup_causes();
 
-        char c;
-        int is_queue_empty = readKeyboardQueue(&c);
+    while (1) {
+        int ticks;
+        int ticks_to_sleep = wakeup_cause != 16 ? 200 : 30;
+        // wait for ~20 seconds
+        for (ticks = 0; ticks < ticks_to_sleep; ticks++) {
+            // for (;;) {
+            vTaskDelay(100 / portTICK_PERIOD_MS);
+            ESP_LOGI(TAG, "Wake cause: %d // ttw: %d", wakeup_cause,
+                     ticks_to_sleep - ticks);
 
-        if (is_queue_empty) {
-            continue;
-        } else if (('0' > c) || (c > '9')) {
-            ticks = 0;
-            ticks_to_sleep = 200;
-            i = 0;
-            if (c == '#')
-                closeDoor();
-        } else {
-            ticks = 0;
-            ticks_to_sleep = 200;
-            pass[i] = c - '0';
-            printf("%d: read %d\n", i, pass[i]);
+            char c;
+            int is_queue_empty = readKeyboardQueue(&c);
 
-            i = (i + 1) % TOTP_CODELEN;
+            if (is_queue_empty) {
+                continue;
+            } else if (('0' > c) || (c > '9')) {
+                ticks = 0;
+                ticks_to_sleep = 200;
+                i = 0;
+                if (c == '#')
+                    closeDoor();
+            } else {
+                ticks = 0;
+                ticks_to_sleep = 200;
+                pass[i] = c - '0';
+                printf("%d: read %d\n", i, pass[i]);
 
-            if (i == 0) {
-                int slot = findCodeSlot(pass);
-                if (slot >= 0) {
-                    openDoor();
+                i = (i + 1) % TOTP_CODELEN;
+
+                if (i == 0) {
+                    int slot = findCodeSlot(pass);
+                    if (slot >= 0) {
+                        openDoor();
+                    }
+                    smart_entry_report_keypad_attempt(slot);
                 }
-                smart_entry_report_keypad_attempt(slot);
             }
         }
+
+        ESP_LOGW(TAG, "GOING TO SLEEP");
+        if (xKeyboardHandle != NULL) {
+            vTaskSuspend(xKeyboardHandle);
+        }
+
+        go_to_sleep();
+
+        if (xKeyboardHandle != NULL) {
+            vTaskResume(xKeyboardHandle);
+        }
+
+        wakeup_cause = esp_sleep_get_wakeup_causes();
+        ESP_LOGW(TAG, "WOKE UP FROM SLEEP %d", wakeup_cause);
+        i = 0;
     }
-
-    go_to_sleep();
-
-    ESP_LOGI(TAG, "How did you get here? Restarting now.\n");
-    fflush(stdout);
-    esp_restart();
 }

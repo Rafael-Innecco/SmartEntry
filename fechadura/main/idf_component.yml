@@ -15,3 +15,4 @@ dependencies:
   #   # All dependencies of `main` are public by default.
   #   public: true
   espressif/esp-zigbee-lib: ^2.0.0
+  espressif/led_strip: ^2.5.0

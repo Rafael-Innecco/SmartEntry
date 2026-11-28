@@ -9,13 +9,24 @@ dependencies:
       registry_url: https://components.espressif.com/
       type: service
     version: 2.0.4
+  espressif/led_strip:
+    component_hash: 28c6509a727ef74925b372ed404772aeedf11cce10b78c3f69b3c66799095e2d
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=4.4'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 2.5.5
   idf:
     source:
       type: idf
     version: 6.1.0
 direct_dependencies:
 - espressif/esp-zigbee-lib
+- espressif/led_strip
 - idf
-manifest_hash: 8db22c12d91917c6c22d06c9b156d3f75c53b0dae9798a59d368493fe1ab85bf
+manifest_hash: cb2342848d76abf6b176f2bf732c9004464daf177be241b32e190e20d6d4b7c1
 target: esp32h2
 version: 3.0.0

@@ -239,9 +239,8 @@ static esp_err_t esp_zigbee_create_smart_entry_device(void) {
 
 static esp_err_t esp_zigbee_setup_commissioning(void) {
     ezb_aps_secur_enable_distributed_security(false);
-    /* Non-sleepy end device: the Pi sends requests at any time and must not
-     * depend on parent polling. Must be set before joining. */
-    ezb_nwk_set_rx_on_when_idle(true);
+    /* Sleepy end device: allows entering low-power light sleep while maintaining network membership */
+    ezb_nwk_set_rx_on_when_idle(false);
     ESP_ERROR_CHECK(
         ezb_bdb_set_primary_channel_set(ESP_ZIGBEE_PRIMARY_CHANNEL_MASK));
     ESP_ERROR_CHECK(

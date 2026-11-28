@@ -10,5 +10,7 @@ int readKeyboardQueue(char *c);
 char check_kbd();
 void vKeyboardTask(void *pvParameters);
 int initializeKbdGpio(void);
+void kbdPrepareForSleep(void);
+void kbdResumeAfterSleep(void);
 
 #endif
