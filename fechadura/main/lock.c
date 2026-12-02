@@ -6,6 +6,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
+#include "lock.h"
 #include "gpio.h"
 
 #define TAG "lock"
@@ -22,6 +23,11 @@
 
 SemaphoreHandle_t lock_semaph;
 mcpwm_cmpr_handle_t pwm_comparator;
+
+enum {
+    CLOSED=0,
+    OPENED,
+} lock_state;
 
 static inline uint32_t angle_to_pulsewidth(int angle) {
     return (angle - SERVO_MIN_DEGREE) *
@@ -108,6 +114,7 @@ void openDoor() {
     xSemaphoreTake(lock_semaph, portMAX_DELAY);
     set_servo_angle(OPEN_ANGLE);
     smart_entry_set_lock_state(SMART_ENTRY_DOOR_UNLOCKED);
+    lock_state = OPENED;
     if (xSemaphoreGive(lock_semaph) != pdTRUE) {
         ESP_LOGE(TAG, "failed to release lock semaph (open)");
     }
@@ -118,9 +125,67 @@ void closeDoor() {
     xSemaphoreTake(lock_semaph, portMAX_DELAY);
     set_servo_angle(CLOSED_ANGLE);
     smart_entry_set_lock_state(SMART_ENTRY_DOOR_LOCKED);
+    lock_state = CLOSED;
     if (xSemaphoreGive(lock_semaph) != pdTRUE) {
         ESP_LOGE(TAG, "failed to release lock semaph (close)");
     }
     ESP_LOGI(TAG, "closed");
     smart_entry_report_local_lock_state();
+}
+
+void toggleDoor() {
+    if (lock_state == CLOSED) {
+        openDoor();
+    } else {
+        closeDoor();
+    }
+}
+
+#define INTERNAL_BUTTON_WINDOW_MS 1000
+#define INTERNAL_BUTTON_POLL_MS 20
+#define INTERNAL_BUTTON_DEBOUNCE_SAMPLES 3
+
+static portMUX_TYPE internalButtonMux = portMUX_INITIALIZER_UNLOCKED;
+static int internalButtonPressed = 0; // was internal button pressed in last
+                                      // INTERNAL_BUTTON_WINDOW_MS?
+static TickType_t internalButtonReleaseTick = 0;
+
+int getInternalButton(void) {
+    taskENTER_CRITICAL(&internalButtonMux);
+    TickType_t elapsed = xTaskGetTickCount() - internalButtonReleaseTick;
+    int pressed = internalButtonPressed &&
+                  elapsed <= pdMS_TO_TICKS(INTERNAL_BUTTON_WINDOW_MS);
+    internalButtonPressed = 0;
+    taskEXIT_CRITICAL(&internalButtonMux);
+    return pressed;
+}
+
+static void registerInternalButtonRelease(void) {
+    taskENTER_CRITICAL(&internalButtonMux);
+    internalButtonPressed = 1;
+    internalButtonReleaseTick = xTaskGetTickCount();
+    taskEXIT_CRITICAL(&internalButtonMux);
+}
+
+void vInternalButtonTask(void *pvParameters) {
+    gpio_set_direction(INTERNAL_BUTTON_PIN, GPIO_MODE_INPUT);
+    gpio_set_pull_mode(INTERNAL_BUTTON_PIN, GPIO_PULLUP_ONLY);
+
+    int consecutiveLowSamples = 0;
+    for (;;) {
+        if (gpio_get_level(INTERNAL_BUTTON_PIN) == 0) {
+            if (consecutiveLowSamples < INTERNAL_BUTTON_DEBOUNCE_SAMPLES) {
+                consecutiveLowSamples++;
+            }
+        } else {
+            if (consecutiveLowSamples >= INTERNAL_BUTTON_DEBOUNCE_SAMPLES) {
+                registerInternalButtonRelease();
+                ESP_LOGI(TAG, "internal button pressed");
+            }
+            consecutiveLowSamples = 0;
+        }
+        vTaskDelay(pdMS_TO_TICKS(INTERNAL_BUTTON_POLL_MS));
+    }
+
+    vTaskDelete(NULL);
 }

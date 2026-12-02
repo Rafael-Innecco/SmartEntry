@@ -91,6 +91,8 @@ void app_main(void) {
     xKeyboardReturned = xTaskCreate(vKeyboardTask, "KEYBOARD", 1000,
                                     (void *)NULL, 2, &xKeyboardHandle);
 
+    xTaskCreate(vInternalButtonTask, "INTERNAL_BUTTON", 1000, NULL, 2, NULL);
+
     TaskHandle_t xCommHandle = NULL;
     BaseType_t xCommReturned;
     xCommReturned = xTaskCreate(vCommTask, "Comm", 4096, NULL, 5, NULL);
@@ -102,6 +104,7 @@ void app_main(void) {
     int i = 0;
 
     int wakeup_cause = esp_sleep_get_wakeup_causes();
+    ESP_LOGI(TAG, "Wake cause: %d // ttw: %d");
 
     while (1) {
         int ticks;
@@ -110,11 +113,13 @@ void app_main(void) {
         for (ticks = 0; ticks < ticks_to_sleep; ticks++) {
             // for (;;) {
             vTaskDelay(100 / portTICK_PERIOD_MS);
-            ESP_LOGI(TAG, "Wake cause: %d // ttw: %d", wakeup_cause,
-                     ticks_to_sleep - ticks);
 
             char c;
             int is_queue_empty = readKeyboardQueue(&c);
+
+            if (getInternalButton()) {
+                toggleDoor();
+            }
 
             if (is_queue_empty) {
                 continue;

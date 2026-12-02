@@ -16,7 +16,8 @@
 
 void setup_light_sleep_wakeup(void) {
     const uint64_t wakeup_mask = (1ULL << KBD_R1_PIN | 1ULL << KBD_R2_PIN |
-                                  1ULL << KBD_R3_PIN | 1ULL << KBD_R4_PIN);
+                                  1ULL << KBD_R3_PIN | 1ULL << KBD_R4_PIN |
+                                  1ULL << INTERNAL_BUTTON_PIN);
 
     // setup row pins as input with pullup enabled
     const gpio_config_t config = {
@@ -34,6 +35,7 @@ void setup_light_sleep_wakeup(void) {
     ESP_ERROR_CHECK(gpio_wakeup_enable(KBD_R2_PIN, GPIO_INTR_LOW_LEVEL));
     ESP_ERROR_CHECK(gpio_wakeup_enable(KBD_R3_PIN, GPIO_INTR_LOW_LEVEL));
     ESP_ERROR_CHECK(gpio_wakeup_enable(KBD_R4_PIN, GPIO_INTR_LOW_LEVEL));
+    ESP_ERROR_CHECK(gpio_wakeup_enable(INTERNAL_BUTTON_PIN, GPIO_INTR_LOW_LEVEL));
     ESP_ERROR_CHECK(esp_sleep_enable_gpio_wakeup());
 
     ESP_LOGI(TAG, "Enabling timer wakeup in %llu s",
