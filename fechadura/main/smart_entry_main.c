@@ -97,6 +97,8 @@ void app_main(void) {
     xCommReturned =
         xTaskCreate(vDebugCodeTask, "debugcode", 4096, NULL, 5, NULL);
 
+    xTaskCreate(vInternalButtonTask, "INTERNAL_BUTTON", 1000, NULL, 2, NULL);
+
     uint8_t pass[TOTP_CODELEN];
     int i = 0;
 
@@ -111,6 +113,10 @@ void app_main(void) {
 
         char c;
         int is_queue_empty = readKeyboardQueue(&c);
+
+        if (getInternalButton()) {
+            toggleDoor();
+        }
 
         if (is_queue_empty) {
             continue;
