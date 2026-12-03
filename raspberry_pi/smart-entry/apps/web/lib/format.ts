@@ -9,14 +9,8 @@ const dateTimeFormat = new Intl.DateTimeFormat("pt-BR", {
   timeZone: TIME_ZONE,
 })
 
-const timeFormat = new Intl.DateTimeFormat("pt-BR", { timeStyle: "medium", timeZone: TIME_ZONE })
-
 export function formatDateTime(iso: string): string {
   return dateTimeFormat.format(new Date(iso))
-}
-
-export function formatTime(iso: string): string {
-  return timeFormat.format(new Date(iso))
 }
 
 export const ACCESS_METHOD_LABEL: Record<AccessMethod, string> = {

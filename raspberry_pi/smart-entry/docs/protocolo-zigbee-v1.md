@@ -101,7 +101,7 @@ Cada listSlots usa um desafio de 8 bytes novo; ele define a sessão corrente na 
 | `1 status` | FF                            | Um byte locked: 0 ou 1                                              |
 | `2 access` | 0..9, ou FF para desconhecido | Dois bytes: método (0 TOTP, 1 RFID), resultado (0 sucesso, 1 falha) |
 
-Descartar sequência repetida/menor, sessão antiga, endpoint/IEEE inesperado ou pacote inválido. Um reboot da fechadura invalida a sessão de eventos até o próximo listSlots. O Pi sincroniza no início e na reconexão e aguarda 5 s após cada ciclo para iniciar o próximo. Eventos e logs usam horário de recebimento no Pi; não representam um timestamp assinado da ocorrência.
+Descartar sequência repetida/menor, sessão antiga, endpoint/IEEE inesperado ou pacote inválido. Um reboot da fechadura invalida a sessão de eventos até o próximo listSlots. O Pi sincroniza no início e na reconexão do coordenador, além das consultas manuais pela interface. Após um reboot da fechadura sem reconexão do coordenador, use **Consultar fechadura** no painel para estabelecer uma nova sessão de eventos. Eventos e logs usam o horário de recebimento no Pi. O pacote assinado não inclui o horário da ocorrência.
 
 Conexão só é anunciada após evidência autenticada; fica desatualizada após 90 s sem resposta/evento válido. Presença do dongle ou entrada no banco herdsman não basta. O estado da porta na API é a última observação; verificar também a conectividade.
 

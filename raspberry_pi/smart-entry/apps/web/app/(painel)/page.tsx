@@ -23,7 +23,7 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <StatusPanel initialStatus={status.ok ? status.data : null} />
+      <StatusPanel status={status.ok ? status.data : null} />
 
       <div className="grid gap-5 md:grid-cols-[1fr_2fr]">
         <Card>

@@ -24,9 +24,10 @@ export interface FakeLockTransport extends LockTransport {
  * validated. Swap for a zigbee-herdsman-backed LockTransport once ready.
  */
 export function createFakeLockTransport(
-  options: { initialSlots?: LockSlot[] } = {}
+  options: { initialSlots?: LockSlot[]; initiallyLocked?: boolean } = {}
 ): FakeLockTransport {
   const slots = new Map(options.initialSlots?.map((slot) => [slot.id, slot] as const))
+  let locked = options.initiallyLocked ?? true
   let behavior: FakeLockBehavior = {}
   let statusHandler: ((status: LockStatus) => void) | undefined
   let accessHandler: ((event: AccessEvent) => void) | undefined
@@ -36,11 +37,16 @@ export function createFakeLockTransport(
     if (behavior.unreachable) throw new LockUnreachableError()
   }
 
+  function pushStatus(): void {
+    statusHandler?.({ locked, updatedAt: new Date().toISOString() })
+  }
+
   return {
     isConnected: () => !behavior.unreachable,
 
     async listSlots() {
       await roundTrip()
+      pushStatus()
       return [...slots.values()].sort((a, b) => a.id - b.id)
     },
 
@@ -56,7 +62,8 @@ export function createFakeLockTransport(
 
     async unlock() {
       await roundTrip()
-      statusHandler?.({ locked: false, updatedAt: new Date().toISOString() })
+      locked = false
+      pushStatus()
     },
 
     onStatusPush(handler) {

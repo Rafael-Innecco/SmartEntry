@@ -24,10 +24,9 @@ export function HealthBanner({ health }: { health: Health }) {
     return (
       <Alert variant="destructive">
         <UnplugIcon aria-hidden />
-        <AlertTitle>Fechadura desconectada</AlertTitle>
+        <AlertTitle>Sem contato recente com a fechadura</AlertTitle>
         <AlertDescription>
-          Destravar, cadastrar e sincronizar não vão funcionar até ela voltar. Confira se ela está
-          ligada e perto do Raspberry Pi.
+          Use “Consultar fechadura” no painel para verificar a conexão.
         </AlertDescription>
       </Alert>
     )

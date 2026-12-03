@@ -1,6 +1,6 @@
 import { readFileSync, statSync } from "node:fs"
 
-import { createDb, listUsers } from "@workspace/db"
+import { createDb, getLockStatus, listUsers } from "@workspace/db"
 
 import { createApp } from "./app.js"
 import { readCoordinatorConfig } from "./coordinator-config.js"
@@ -90,7 +90,10 @@ async function main(): Promise<void> {
         clock,
       })
     } else {
-      const fake = createFakeLockTransport({ initialSlots: listUsers(db) })
+      const fake = createFakeLockTransport({
+        initialSlots: listUsers(db),
+        initiallyLocked: getLockStatus(db)?.locked,
+      })
       fake.configure({
         delayMs: Number(process.env.SMART_ENTRY_FAKE_DELAY_MS ?? 0),
         unreachable: process.env.SMART_ENTRY_FAKE_UNREACHABLE === "1",

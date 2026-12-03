@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import type { AddressInfo } from "node:net"
 import { afterEach, beforeEach, describe, test } from "node:test"
 
-import { createDb, listUsers, type SmartEntryDb } from "@workspace/db"
+import { createDb, listUsers, setLockStatus, type SmartEntryDb } from "@workspace/db"
 import {
   accessLogResponseSchema,
   healthResponseSchema,
@@ -210,6 +210,22 @@ describe("POST /unlock", () => {
 })
 
 describe("POST /sync", () => {
+  test("refreshes the stored status only after a successful lock query", async () => {
+    const previous = { locked: false, updatedAt: "2026-01-01T00:00:00.000Z" }
+    setLockStatus(db, previous)
+    assert.deepEqual((await call("GET", "/status")).body, previous)
+
+    lock.configure({ unreachable: true })
+    assert.equal((await call("POST", "/sync")).status, 503)
+    assert.deepEqual((await call("GET", "/status")).body, previous)
+
+    lock.configure({})
+    assert.equal((await call("POST", "/sync")).status, 200)
+    const status = statusResponseSchema.parse((await call("GET", "/status")).body)
+    assert.equal(status.locked, true)
+    assert.notEqual(status.updatedAt, previous.updatedAt)
+  })
+
   test("merges by slot: keeps Pi names, drops removed slots, names new ones", async () => {
     await register(0, "Alice")
     await register(1, "Bob")

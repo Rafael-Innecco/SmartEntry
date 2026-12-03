@@ -13,7 +13,6 @@ export async function superviseRadio(options: {
   sync: () => Promise<unknown>
   signal: AbortSignal
   report?: (message: string) => void
-  pollMs?: number
   retryMs?: number
 }): Promise<void> {
   const { radio, sync, signal, report = console.warn } = options
@@ -22,15 +21,20 @@ export async function superviseRadio(options: {
     try {
       await radio.start(signal)
       backoff = options.retryMs ?? 1000
-      while (!signal.aborted && radio.isRunning()) {
+      const disconnected = AbortSignal.any([signal, radio.disconnectSignal])
+      if (!disconnected.aborted && radio.isRunning()) {
         try {
           await sync()
         } catch {
           report("Zigbee sync pending; existing replica retained")
         }
-        await sleep(options.pollMs ?? 5_000, undefined, {
-          signal: AbortSignal.any([signal, radio.disconnectSignal]),
-        })
+
+        if (!disconnected.aborted) {
+          await new Promise<void>((resolve) => {
+            disconnected.addEventListener("abort", () => resolve(), { once: true })
+          })
+        }
+        if (!signal.aborted) report("Zigbee connection unavailable; reconnect scheduled")
       }
     } catch {
       if (!signal.aborted)

@@ -1,6 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/card"
 
 import { AccessLogTable } from "@/components/access-log-table"
+import { RefreshAccessLogButton } from "@/components/refresh-access-log-button"
 import { verifySession } from "@/lib/dal"
 import { errorMessage } from "@/lib/messages"
 import { zigbee } from "@/lib/zigbee"
@@ -14,7 +15,10 @@ export default async function AcessosPage() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Acessos</CardTitle>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle className="text-base">Acessos</CardTitle>
+          <RefreshAccessLogButton />
+        </div>
         <CardDescription>
           Tentativas de entrada pelo teclado e destravamentos pelo painel, da mais recente para a mais
           antiga. Mostra os últimos {PAGE_SIZE} eventos.

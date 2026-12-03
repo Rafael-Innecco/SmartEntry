@@ -1,59 +1,39 @@
 "use client"
 
-import { useCallback, useEffect, useState, useTransition } from "react"
+import { useState, useTransition } from "react"
 
-import { lockStatusSchema, type LockStatus } from "@workspace/shared"
+import type { LockStatus } from "@workspace/shared"
 import { Button } from "@workspace/ui/components/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/card"
 import { cn } from "@workspace/ui/lib/utils"
-import { LockIcon, LockOpenIcon } from "lucide-react"
+import { LockIcon, LockOpenIcon, RefreshCwIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { unlockDoor } from "@/actions/lock"
-import { formatTime } from "@/lib/format"
+import { syncUsers } from "@/actions/users"
+import { formatDateTime } from "@/lib/format"
 
-const POLL_INTERVAL_MS = 3000
-
-export function StatusPanel({ initialStatus }: { initialStatus: LockStatus | null }) {
-  const [status, setStatus] = useState(initialStatus)
-  const [stale, setStale] = useState(initialStatus === null)
-  const [unlockError, setUnlockError] = useState<string | null>(null)
+export function StatusPanel({ status }: { status: LockStatus | null }) {
+  const [error, setError] = useState<string | null>(null)
   const [unlocking, startUnlock] = useTransition()
+  const [querying, startQuery] = useTransition()
+  const busy = unlocking || querying
 
-  const refreshStatus = useCallback(async () => {
-    try {
-      const response = await fetch("/api/status", { cache: "no-store" })
-      if (response.status === 401) {
-        window.location.assign("/login")
-        return
-      }
-      if (!response.ok) throw new Error(`status ${response.status}`)
-      setStatus(lockStatusSchema.parse(await response.json()))
-      setStale(false)
-    } catch {
-      setStale(true)
-    }
-  }, [])
-
-  useEffect(() => {
-    const poll = () => {
-      if (document.visibilityState === "visible") void refreshStatus()
-    }
-    const timer = window.setInterval(poll, POLL_INTERVAL_MS)
-    document.addEventListener("visibilitychange", poll)
-    return () => {
-      window.clearInterval(timer)
-      document.removeEventListener("visibilitychange", poll)
-    }
-  }, [refreshStatus])
+  function handleQuery() {
+    setError(null)
+    startQuery(async () => {
+      const result = await syncUsers()
+      if (result.ok) toast.success("Estado da porta atualizado.")
+      else setError(result.message)
+    })
+  }
 
   function handleUnlock() {
-    setUnlockError(null)
+    setError(null)
     startUnlock(async () => {
       const result = await unlockDoor()
       if (result.ok) toast.success("Porta destravada.")
-      else setUnlockError(result.message)
-      await refreshStatus()
+      else setError(result.message)
     })
   }
 
@@ -62,7 +42,7 @@ export function StatusPanel({ initialStatus }: { initialStatus: LockStatus | nul
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader aria-live="polite">
         <CardDescription>Estado da porta</CardDescription>
         <CardTitle className="flex items-center gap-2 text-2xl">
           {status ? (
@@ -77,19 +57,26 @@ export function StatusPanel({ initialStatus }: { initialStatus: LockStatus | nul
             "Desconhecido"
           )}
         </CardTitle>
-        <p className="text-xs text-muted-foreground" aria-live="polite">
-          {status && `Desde ${formatTime(status.updatedAt)}`}
-          {stale && (status ? " · sem atualização no momento" : "Não foi possível ler o estado da porta.")}
+        <p className="text-xs text-muted-foreground">
+          {status
+            ? `Último registro em ${formatDateTime(status.updatedAt)}`
+            : "Não há um estado registrado para a porta."}
         </p>
       </CardHeader>
       <CardContent className="flex flex-col gap-2">
-        <Button onClick={handleUnlock} disabled={unlocking} size="lg" className="w-full sm:w-fit">
-          <LockOpenIcon data-icon="inline-start" aria-hidden />
-          {unlocking ? "Aguardando a fechadura…" : "Destravar"}
-        </Button>
-        {unlockError && (
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          <Button onClick={handleUnlock} disabled={busy} size="lg">
+            <LockOpenIcon data-icon="inline-start" aria-hidden />
+            {unlocking ? "Aguardando a fechadura…" : "Destravar"}
+          </Button>
+          <Button onClick={handleQuery} disabled={busy} variant="outline" size="lg">
+            <RefreshCwIcon data-icon="inline-start" className={querying ? "motion-safe:animate-spin" : undefined} aria-hidden />
+            {querying ? "Consultando…" : "Consultar fechadura"}
+          </Button>
+        </div>
+        {error && (
           <p role="alert" className="text-xs text-destructive">
-            {unlockError}
+            {error}
           </p>
         )}
       </CardContent>
