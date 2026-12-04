@@ -1,5 +1,3 @@
-#include <pthread.h>
-
 #include "driver/gpio.h"
 #include "driver/ledc.h"
 #include "esp_log.h"
@@ -19,7 +17,6 @@
 #define BUZZER_HALF_DUTY (1 << (BUZZER_DUTY_RESOLUTION - 1))
 #define BUZZER_INITIAL_FREQUENCY_HZ 1000
 
-static pthread_once_t buzzer_once = PTHREAD_ONCE_INIT;
 static SemaphoreHandle_t buzzer_mutex;
 static esp_timer_handle_t buzzer_stop_timer;
 
@@ -30,16 +27,15 @@ static void set_duty(uint32_t duty) {
 
 static void stop_buzzer_callback(void *arg) {
     xSemaphoreTake(buzzer_mutex, portMAX_DELAY);
-    bool rescheduled_by_newer_buzz = esp_timer_is_active(buzzer_stop_timer);
-    if (!rescheduled_by_newer_buzz) {
-        set_duty(0);
-    }
-    ESP_LOGI(TAG, "killed buzzwer");
+    set_duty(0);
     xSemaphoreGive(buzzer_mutex);
 }
 
-static void initialize_buzzer(void) {
+int initBuzzer(void) {
     buzzer_mutex = xSemaphoreCreateMutex();
+    if (buzzer_mutex == NULL) {
+        return 1;
+    }
 
     ledc_timer_config_t timer_config = {
         .speed_mode = BUZZER_LEDC_MODE,
@@ -48,7 +44,9 @@ static void initialize_buzzer(void) {
         .freq_hz = BUZZER_INITIAL_FREQUENCY_HZ,
         .clk_cfg = LEDC_AUTO_CLK,
     };
-    ESP_ERROR_CHECK(ledc_timer_config(&timer_config));
+    if (ledc_timer_config(&timer_config) != ESP_OK) {
+        return 1;
+    }
 
     ledc_channel_config_t channel_config = {
         .gpio_num = BUZZER_PIN,
@@ -59,19 +57,23 @@ static void initialize_buzzer(void) {
         .duty = 0,
         .hpoint = 0,
     };
-    ESP_ERROR_CHECK(ledc_channel_config(&channel_config));
+    if (ledc_channel_config(&channel_config) != ESP_OK) {
+        return 1;
+    }
 
     esp_timer_create_args_t stop_timer_args = {
         .callback = stop_buzzer_callback,
         .dispatch_method = ESP_TIMER_TASK,
         .name = "buzzer_stop",
     };
-    ESP_ERROR_CHECK(esp_timer_create(&stop_timer_args, &buzzer_stop_timer));
+    if (esp_timer_create(&stop_timer_args, &buzzer_stop_timer) != ESP_OK) {
+        return 1;
+    }
+
+    return 0;
 }
 
 void buzz(uint32_t frequency_hz, uint32_t duration_ms) {
-    pthread_once(&buzzer_once, initialize_buzzer);
-
     xSemaphoreTake(buzzer_mutex, portMAX_DELAY);
     esp_timer_stop(buzzer_stop_timer);
 

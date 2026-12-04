@@ -83,6 +83,12 @@ void app_main(void) {
         return;
     }
 
+    printf("initializing buzzer...\n");
+    if (initBuzzer()) {
+        ESP_LOGE(TAG, "buzzer intialization failed\n");
+        return;
+    }
+
     esp_err_t err = initDb();
     ESP_ERROR_CHECK(err);
 
@@ -118,7 +124,7 @@ void app_main(void) {
 
         if (getInternalButton()) {
             toggleDoor();
-            buzz(880, 4);
+            buzz(880, 300);
         }
 
         if (is_queue_empty) {
@@ -127,8 +133,10 @@ void app_main(void) {
             ticks = 0;
             ticks_to_sleep = 200;
             i = 0;
-            if (c == '#')
+            if (c == '#') {
                 closeDoor();
+                buzz(880, 300);
+            }
         } else {
             ticks = 0;
             ticks_to_sleep = 200;
@@ -141,6 +149,9 @@ void app_main(void) {
                 int slot = findCodeSlot(pass);
                 if (slot >= 0) {
                     openDoor();
+                    buzz(880, 300);
+                } else {
+                    buzz(261, 600);
                 }
                 smart_entry_report_keypad_attempt(slot);
             }
