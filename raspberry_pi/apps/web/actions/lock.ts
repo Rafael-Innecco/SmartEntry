@@ -13,3 +13,11 @@ export async function unlockDoor(): Promise<ActionResult> {
   refresh()
   return result.ok ? { ok: true } : { ok: false, message: errorMessage(result.error, "unlock") }
 }
+
+export async function lockDoor(): Promise<ActionResult> {
+  await verifySession()
+  const result = await zigbee.lock()
+  if (!result.ok) return { ok: false, message: errorMessage(result.error, "lock") }
+  refresh()
+  return { ok: true }
+}

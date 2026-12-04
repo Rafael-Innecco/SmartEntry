@@ -243,6 +243,10 @@ export class ZigbeeLockTransport implements LockTransport {
     await this.request(Command.unlock, NO_SLOT)
   }
 
+  async lock(): Promise<void> {
+    await this.request(Command.lock, NO_SLOT)
+  }
+
   private validateSlot(slot: number): void {
     if (!slotIdSchema.safeParse(slot).success)
       throw new Error("Invalid lock slot")
@@ -300,9 +304,10 @@ export class ZigbeeLockTransport implements LockTransport {
       } else if (packet.opcode === Command.readStatus) {
         if (data.length !== 2 || data[0]! > 1 || data[1]! > 1) return
         this.pushStatus(data[0]!)
-      } else if (packet.opcode === Command.unlock) {
-        if (data.length !== 1 || data[0] !== 0) return
-        this.pushStatus(0)
+      } else if (packet.opcode === Command.unlock || packet.opcode === Command.lock) {
+        const locked = packet.opcode === Command.lock ? 1 : 0
+        if (data.length !== 1 || data[0] !== locked) return
+        this.pushStatus(locked)
       } else if (data.length !== 0) return
       this.lastSeen = this.now()
       pending.finish(undefined, data)

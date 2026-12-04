@@ -92,6 +92,7 @@ export function createZigbeeClient(
     status: () => request(statusResponseSchema, "GET", "/status"),
     pollStatus: () => request(statusPollResponseSchema, "POST", "/status/poll"),
     unlock: () => request(okResponseSchema, "POST", "/unlock"),
+    lock: () => request(okResponseSchema, "POST", "/lock"),
     listUsers: () => request(usersResponseSchema, "GET", "/users"),
     registerUser: (user: NewUser) =>
       request(registerUserResponseSchema, "POST", "/users", user),

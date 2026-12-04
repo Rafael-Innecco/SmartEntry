@@ -28,7 +28,11 @@ const MESSAGES: Record<ZigbeeError, string> = {
 const UNLOCK_TIMEOUT =
   "A fechadura demorou para confirmar. Ela pode ter destravado mesmo assim; confira o status."
 
-export function errorMessage(error: ZigbeeError, action: "unlock" | "other" = "other"): string {
+const LOCK_TIMEOUT =
+  "A fechadura demorou para confirmar. Confira se a porta travou."
+
+export function errorMessage(error: ZigbeeError, action: "lock" | "unlock" | "other" = "other"): string {
+  if (action === "lock" && error === "lock-timeout") return LOCK_TIMEOUT
   if (action === "unlock" && error === "lock-timeout") return UNLOCK_TIMEOUT
   return MESSAGES[error]
 }

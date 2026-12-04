@@ -110,7 +110,7 @@ export const statusPollResponseSchema = z.object({
 })
 export type StatusPollResponse = z.infer<typeof statusPollResponseSchema>
 
-/** POST /unlock → okResponseSchema */
+/** POST /unlock and POST /lock → okResponseSchema */
 
 /** GET /users */
 export const usersResponseSchema = z.object({

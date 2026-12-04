@@ -23,6 +23,8 @@ export interface LockTransport {
   clearUser(slot: number): Promise<void>
   /** Resolves once the lock confirms it opened. */
   unlock(): Promise<void>
+  /** Resolves once the lock confirms it closed. */
+  lock(): Promise<void>
   onStatusPush(handler: (status: LockStatus) => void): void
   /** Keypad/RFID attempts reported by the lock. */
   onAccessEvent(handler: (event: AccessEvent) => void): void

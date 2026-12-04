@@ -117,6 +117,11 @@ async function route(
     return sendJson(res, 200, { ok: true })
   }
 
+  if (method === "POST" && pathname === "/lock") {
+    await services.lock()
+    return sendJson(res, 200, { ok: true })
+  }
+
   if (method === "GET" && pathname === "/users") {
     return sendJson(res, 200, { users: listUsers(db) })
   }

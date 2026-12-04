@@ -456,6 +456,29 @@ test("authenticated lock rejection is distinct from delivery timeout", async () 
   }
 })
 
+test("lock sends opcode 7 without a slot or payload and confirms the locked state", async () => {
+  const b = bench({ timeoutMs: 500 })
+  try {
+    const states: boolean[] = []
+    b.lock.onStatusPush((status) => states.push(status.locked))
+    await b.services.unlock()
+    b.queued = true
+    const pending = b.services.lock()
+    await new Promise((resolve) => setImmediate(resolve))
+    const request = b.sent.at(-1)!
+    assert.equal(request.opcode, 7)
+    assert.equal(request.slot, 0xff)
+    assert.equal(request.data.length, 0)
+    b.respond(request, [0, 0])
+    assert.deepEqual(states, [false])
+    b.respond(request, [0, 1])
+    await pending
+    assert.deepEqual(states, [false, true])
+  } finally {
+    b.db.close()
+  }
+})
+
 test("a relock event after unlock ACK is not overwritten by the promise continuation", async () => {
   const b = bench()
   try {

@@ -42,6 +42,12 @@ test("sends the request the route expects", async () => {
   assert.deepEqual(lastRequest, { method: "PATCH", url: "/users/3", body: JSON.stringify({ name: "Bia" }) })
 })
 
+test("sends the lock command as POST /lock", async () => {
+  reply = { status: 200, body: { ok: true } }
+  assert.deepEqual(await createZigbeeClient(baseUrl).lock(), { ok: true, data: { ok: true } })
+  assert.deepEqual(lastRequest, { method: "POST", url: "/lock", body: "" })
+})
+
 test("maps HTTP errors to typed errors", async () => {
   const client = createZigbeeClient(baseUrl)
   const cases: [number, string][] = [

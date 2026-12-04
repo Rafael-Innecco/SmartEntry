@@ -111,6 +111,7 @@
 \makeatletter
 \hypersetup{
      	%pagebackref=true,
+		hypertexnames=false,
 		pdftitle={\@title}, 
 		pdfauthor={\@author},
     	pdfsubject={\imprimirpreambulo},
@@ -179,9 +180,11 @@
 \addcontentsline{toc}{chapter}{Introdução}
 % ----------------------------------------------------------
 
-Este documento é o relatório final do projeto SmartEntry, uma fechadura inteligente desenvolvida na disciplina de Laboratório de Sistemas Embarcados. O objetivo do projeto foi construir um sistema capaz de controlar eletronicamente o travamento de uma porta, autenticando usuários por senhas temporárias (TOTP, \textit{Time-based One-Time Password}) digitadas em um teclado físico, e de permitir a administração remota da fechadura por uma interface web.
+Desenvolvido na disciplina de Laboratório de Sistemas Embarcados, o SmartEntry é uma fechadura eletrônica que permite a entrada por senhas temporárias (TOTP, \textit{Time-based One-Time Password}) digitadas em um teclado físico. A administração fica a cargo de um painel web, pelo qual é possível cadastrar usuários, consultar os acessos e comandar a trava.
 
-O sistema é dividido em dois módulos. A \textbf{fechadura}, baseada no microcontrolador ESP32-H2, fica na porta: lê o teclado, valida os códigos TOTP e aciona o servomotor que trava e destrava o mecanismo. O \textbf{módulo Wi-Fi}, baseado em um Raspberry Pi 3B+, hospeda o painel administrativo, mantém o histórico e coordena a rede ZigBee pela qual os dois módulos se comunicam. Toda mensagem trocada pelo rádio é autenticada por um protocolo de aplicação próprio, desenvolvido pelo grupo, com HMAC, contador anti-repetição e sessão de eventos.
+O ESP32-H2 instalado na porta lê o teclado, valida os códigos TOTP e aciona o servomotor, enquanto o Raspberry Pi 3B+ hospeda o painel administrativo, mantém o histórico e coordena a rede ZigBee. Os comandos, as respostas e os eventos trafegam no cluster privado SmartEntry, cujo protocolo usa HMAC para autenticar as mensagens e combina contadores, sessões ou desafios de acordo com a operação.
+
+O relatório descreve o código revisado em 4 de dezembro de 2026, que inclui consulta de estado sob demanda, travamento remoto e travamento automático por tempo. Como os ensaios de bancada foram realizados em versões anteriores, os resultados trazem as datas e as condições de cada execução.
 
 O documento está organizado da seguinte forma: o Capítulo \ref{cap:requisitos} apresenta os requisitos previstos e o que foi efetivamente realizado; o Capítulo \ref{cap:projeto} descreve a metodologia e a arquitetura; o Capítulo \ref{cap:implementacao} detalha a implementação do \textit{hardware} e do \textit{software}; o Capítulo \ref{cap:protocolos} descreve os protocolos de comunicação; o Capítulo \ref{cap:interface} mostra as interfaces com o usuário; o Capítulo \ref{cap:testes} reúne os testes e resultados; o Capítulo \ref{cap:problemas} discute os problemas enfrentados e as lições aprendidas; o Capítulo \ref{cap:gestao} trata de cronograma e custos; e o Capítulo \ref{cap:avaliacao} traz as avaliações do grupo e individuais.
 
@@ -231,7 +234,7 @@ A Tabela \ref{tab:req-status} compara os requisitos previstos com o que foi entr
         \hline
         RF1 & Realizado & Servomotor acionado por PWM (MCPWM) trava e destrava o mecanismo; o estado inicial após o boot é travado. \\
         \hline
-        RF2 & Realizado & Destravamento remoto pelo painel, autenticado ponta a ponta e validado em bancada. \\
+        RF2 & Realizado & O destravamento remoto foi validado em bancada. O travamento remoto foi acrescentado depois e coberto por testes no Pi. \\
         \hline
         RF3 & Realizado & Código de 6 dígitos digitado no teclado matricial, validado com HMAC-SHA1 e tolerância de $\pm$1 período de 30 s. O código é comparado com todos os usuários cadastrados. Validado no teste de ponta a ponta. \\
         \hline
@@ -239,23 +242,23 @@ A Tabela \ref{tab:req-status} compara os requisitos previstos com o que foi entr
         \hline
         RF5 & Realizado & Dez posições de usuário (0 a 9), com recusa de cadastro em posição ocupada. \\
         \hline
-        RF6 & Realizado & O buzzer sinaliza os estados e os resultados da fechadura; testado pelo grupo. \\
+        RF6 & Parcial & O buzzer sinaliza ações locais e distingue o TOTP aceito do rejeitado. O firmware não informa níveis de bateria pelo buzzer. \\
         \hline
-        RF7 & Realizado & Auto-travamento implementado de forma mecânica, sem sensor eletrônico de porta. \\
+        RF7 & Parcial & O firmware aciona a trava após cerca de 10 s destravada. Como o protótipo não tem sensor de porta, a ação independe da posição da folha. \\
         \hline
-        RF8 & Realizado & O estado é inferido de forma confiável dos comandos de abrir e fechar executados pela fechadura e enviado ao painel por evento a cada mudança (abertura remota, código válido no teclado ou tecla \texttt{\#}), além da sincronização a cada 30 s. \\
+        RF8 & Realizado & O estado reportado acompanha o comando do servo. A fechadura envia eventos quando a sessão ZigBee está ativa, e o Pi consulta o estado até uma vez por segundo enquanto o painel está visível. \\
         \hline
         RF9 & Não realizado & RFID era opcional e ficou fora do escopo final; o protocolo já reserva o método e a marcação de RFID. \\
         \hline
-        RNF1 & Realizado & Nos testes de bancada, o comando de destravar e a resposta da fechadura foram registrados no mesmo segundo (latência medida abaixo de 1 s pelo rádio). \\
+        RNF1 & Parcial & Com a fechadura acordada, pedido e resposta de destravamento apareceram no mesmo segundo do registro. Falta medir o tempo de resposta com despertar e retorno à rede. \\
         \hline
-        RNF2 & Realizado & Disponibilidade testada pelo grupo. Os serviços do Pi se recuperam sozinhos (\textit{systemd}) e a fechadura volta a operar após cada despertar. \\
+        RNF2 & Parcial & O reinício automático dos serviços foi verificado, mas os ensaios não mediram disponibilidade de 99\%. O rádio fica desligado durante o sono profundo. \\
         \hline
-        RNF3 & Realizado & Rede ZigBee com chave de rede própria e pareamento restrito; mensagens de aplicação com HMAC-SHA1, contador persistente, sessão e prazo de validade; chave de aplicação própria do par Pi--fechadura; HTTPS e login no painel. \\
+        RNF3 & Parcial & HTTPS, login e autenticação ZigBee foram demonstrados. O firmware ainda precisa validar o prazo dos comandos e remover credenciais e registros de desenvolvimento. \\
         \hline
-        RNF4 & Realizado & Usuários, chave e contador ficam na memória não volátil (NVS) da fechadura e no SQLite do Pi; a fechadura inicia travada. A queda e o retorno de energia foram testados pelo grupo, assim como o reinício do Pi. \\
+        RNF4 & Parcial & A fechadura inicia travada e mantém credenciais e contador na NVS. O Pi guarda a réplica e o seu contador no SQLite. Houve ensaios de reinício, mas a inicialização com NVS vazia ainda requer correção. \\
         \hline
-        RNF5 & Realizado & A fechadura opera com pilhas e entra em \textit{deep sleep} após 20 s sem uso; desperta ao pressionar qualquer tecla ou por temporizador a cada 5 s, quando volta a se comunicar com o Pi. \\
+        RNF5 & Parcial & O teclado e o botão interno acordam a fechadura, que pode permanecer acordada enquanto recebe pedidos ZigBee autenticados. Falta medir a autonomia de seis meses. \\
         \hline
     \end{tabular}
 \end{table}
@@ -304,7 +307,7 @@ O módulo da fechadura é responsável pela interação com o usuário no moment
 	\end{center}
 \end{figure}
 
-A arquitetura de \textit{hardware} é centrada no microcontrolador ESP32-H2, da Espressif, escolhido por ter rádio IEEE 802.15.4 (ZigBee) integrado e baixo consumo (85~$\mu$A em \textit{light-sleep}) \cite{esp32h2}. As entradas são o teclado numérico e, na concepção inicial, o leitor RFID e o botão de abertura interna; as saídas são o atuador da fechadura e o buzzer. A versão final usa um servomotor como atuador, alimentado a partir de um conjunto de pilhas, conforme a Seção \ref{sec:hw-fechadura}.
+A arquitetura de \textit{hardware} é centrada no ESP32-H2, escolhido pelo rádio IEEE 802.15.4 integrado e pelos modos de baixo consumo \cite{esp32h2}. O firmware atual recebe entradas do teclado e do botão interno e comanda o servomotor e o buzzer. A leitura de RFID ficou na concepção inicial. A alimentação e as conexões estão descritas na Seção \ref{sec:hw-fechadura}.
 
 \begin{figure}[H]
 	\caption{\label{fig:arq_software_fechadura} Arquitetura de \textit{software} da fechadura}
@@ -338,7 +341,7 @@ Um Raspberry Pi 3B+ foi escolhido como base do módulo Wi-Fi por já estar dispo
 \begin{figure}[H]
 	\caption{\label{fig:arq_software_wifi} Arquitetura de \textit{software} do módulo Wi-Fi (concepção inicial)}
 	\begin{center}
-	    \includegraphics[scale=0.8]{images/Arquitetura_software_wi_fi.png}
+	    \includegraphics[width=\linewidth]{images/Arquitetura_software_wi_fi.png}
 	\end{center}
 \end{figure}
 
@@ -359,7 +362,7 @@ Esta seção apresenta máquinas de estado de alto nível que descrevem o funcio
 
 A Figura \ref{fig:state_machine_auth} contém a máquina de estados concebida para o fluxo de autenticação. O fluxo começa por uma interação do usuário: pela interface web, pelo botão interno, pelo teclado ou pelo leitor RFID. No acesso web, a senha administrativa é verificada antes do comando de abertura. Para o requisito de dois fatores, a concepção previa exigir a combinação de RFID e TOTP.
 
-Na versão final, com o RFID fora do escopo, o fluxo implementado é mais simples: a fechadura acumula os dígitos digitados e, a cada seis dígitos, compara o código com o TOTP esperado de cada usuário cadastrado; se algum coincidir, o servomotor destrava a porta. A tecla \texttt{\#} trava a porta e qualquer outra tecla não numérica reinicia a digitação. A abertura remota passa pela autenticação do painel e pela autenticação do protocolo ZigBee.
+Na implementação atual, a fechadura compara cada sequência de seis dígitos com os códigos TOTP esperados e destrava a porta quando encontra uma correspondência. O usuário pode acionar a trava pela tecla \texttt{\#} ou alternar seu estado pelo botão interno, enquanto as demais teclas não numéricas apenas limpam a digitação. Pelo painel, tanto o travamento quanto o destravamento exigem uma sessão web válida e um pedido ZigBee autenticado.
 
 \subsection{Comunicação}
 
@@ -370,7 +373,7 @@ Na versão final, com o RFID fora do escopo, o fluxo implementado é mais simple
 	\end{center}
 \end{figure}
 
-A Figura \ref{fig:state_machine_comm} apresenta os fluxos previstos para a comunicação ZigBee. Todos foram implementados: a fechadura solicita a hora ao coordenador na inicialização e a cada 5 minutos; o módulo Wi-Fi envia os comandos de abertura remota, cadastro e remoção; e a fechadura envia seu estado e eventos. A esses fluxos foi acrescentada uma \textbf{sincronização periódica}: a cada 30 s, a ponte pede à fechadura a lista de posições ocupadas e o estado da porta, o que mantém a réplica do Pi coerente e serve para detectar se a fechadura está conectada. O detalhamento está no Capítulo \ref{cap:protocolos}.
+A Figura \ref{fig:state_machine_comm} apresenta o fluxo concebido para a comunicação ZigBee. Na implementação atual, o ESP32-H2 solicita a hora ao coordenador, recebe comandos e envia eventos de estado e acesso. A ponte usa \texttt{listSlots} para reconciliar a lista de usuários na inicialização, na reconexão e quando o administrador solicita a sincronização. Enquanto há uma aba autenticada e visível, o Pi usa \texttt{readStatus} para consultar a trava até uma vez por segundo, sem reabrir a sessão de eventos nem gravar o contador na NVS a cada leitura. O Capítulo \ref{cap:protocolos} descreve as duas operações.
 
 % ----------------------------------------------------------
 \chapter{Implementação}
@@ -380,7 +383,7 @@ A Figura \ref{fig:state_machine_comm} apresenta os fluxos previstos para a comun
 \section{\textit{Hardware} da fechadura}
 \label{sec:hw-fechadura}
 
-A fechadura foi montada sobre a placa de desenvolvimento ESP32-H2-DevKitM-1 (Figura \ref{fig:pinout-h2}). A Tabela \ref{tab:pinos} resume a ligação dos periféricos.
+A fechadura foi montada sobre a placa de desenvolvimento ESP32-H2-DevKitM-1 (Figura \ref{fig:pinout-h2}). A Tabela \ref{tab:pinos} resume a pinagem definida pelo firmware atual.
 
 \begin{figure}[H]
 	\caption{\label{fig:pinout-h2} Pinagem da placa ESP32-H2-DevKitM-1}
@@ -402,19 +405,23 @@ A fechadura foi montada sobre a placa de desenvolvimento ESP32-H2-DevKitM-1 (Fig
         \hline
         Teclado matricial 4x4 (colunas) & GPIO 3, 2, 1, 0 & Saídas, varridas uma a uma \\
         \hline
-        Servomotor (controle) & GPIO 8 & PWM de 50 Hz gerado pelo periférico MCPWM \\
+        Servomotor (controle) & GPIO 9 & PWM de 50 Hz gerado pelo periférico MCPWM \\
         \hline
-        Despertar do \textit{deep sleep} & GPIO 10, 11, 12, 13 & As linhas do teclado acordam a placa (EXT1, nível baixo); as colunas ficam em nível baixo durante o sono \\
+        Botão interno & GPIO 8 & Entrada com \textit{pull-up} \\
+        \hline
+        Buzzer & GPIO 5 & PWM gerado pelo periférico LEDC \\
+        \hline
+        Despertar do \textit{deep sleep} & GPIO 8, 10, 11, 12, 13 & O botão ou uma linha do teclado em nível baixo aciona o despertar por EXT1 \\
         \hline
     \end{tabular}
 \end{table}
 
-\textbf{Atuador.} A concepção inicial previa um atuador acionado por relé. Como o relé disponível exigia 5~V na entrada de controle e a ESP32-H2 fornece 3,3~V, o atuador foi substituído por um servomotor SG90. O servo é controlado por um sinal PWM de 50~Hz gerado pelo MCPWM, com pulsos entre 500 e 2400~$\mu$s; o ângulo de 0° corresponde à porta destravada e o de 90°, à travada. Um semáforo (\textit{mutex}) protege o acesso ao servo, que pode ser comandado tanto pelo teclado quanto pelo rádio.
+\textbf{Atuador.} A concepção inicial previa um atuador acionado por relé. Como o relé disponível exigia 5~V na entrada de controle e a ESP32-H2 fornece 3,3~V, o atuador foi substituído por um servomotor SG90. O MCPWM gera um sinal de 50~Hz, com pulsos na faixa de 500 a 2400~$\mu$s. O ângulo de $0^\circ$ corresponde à trava aberta e o de $90^\circ$, à fechada. Um \textit{mutex} protege o acesso ao servo quando as tarefas recebem ações locais ou pelo rádio.
 
 \textbf{Alimentação.} A Figura \ref{fig:alimentacao} mostra o projeto de alimentação: quatro pilhas AA ($\approx$6~V) alimentam um conversor \textit{step-down} de 5~V, que alimenta diretamente o servo e a placa; o regulador da placa fornece 3,3~V aos demais periféricos. Todos os componentes compartilham o terra.
 
 \begin{figure}[H]
-	\caption{\label{fig:alimentacao} Diagrama de alimentação da fechadura}
+	\caption{\label{fig:alimentacao} Diagrama de alimentação na concepção inicial}
 	\begin{center}
 	    \includegraphics[width=0.8\linewidth]{images/diagrama_alimentacao_fechadura.png}
 	\end{center}
@@ -433,13 +440,15 @@ O \textit{firmware} foi escrito em C sobre o ESP-IDF e o FreeRTOS. A Tabela \ref
         \hline
         \textbf{Tarefa} & \textbf{Prior.} & \textbf{Função} \\
         \hline
-        Principal (\texttt{app\_main}) & -- & Inicializa periféricos e banco; consome a fila do teclado, acumula os dígitos e aciona o servo; após 20 s sem tecla, coloca a placa em \textit{deep sleep}. \\
+        Principal (\texttt{app\_main}) & -- & Inicializa os periféricos e o banco, processa teclado e botão e controla os prazos de travamento automático e sono profundo. \\
         \hline
         \texttt{KEYBOARD} & 2 & Varre o teclado a cada 100 ms e envia cada tecla, ao ser solta, para uma fila de 10 posições. \\
         \hline
         \texttt{Comm} & 5 & Inicializa e executa a pilha ZigBee, o servidor do protocolo SmartEntry e a sincronização de hora. \\
         \hline
-        \texttt{debugcode} & 5 & Apenas para desenvolvimento: imprime no terminal serial o código TOTP atual de cada usuário. \\
+        \texttt{INTERNAL\_\allowbreak BUTTON} & 2 & Monitora o botão interno e informa a tarefa principal quando a tecla é solta. \\
+        \hline
+        \texttt{debugcode} & 5 & Imprime códigos TOTP no terminal serial. A tarefa ainda está habilitada neste firmware de desenvolvimento. \\
         \hline
     \end{tabular}
 \end{table}
@@ -465,13 +474,13 @@ O \textit{firmware} foi escrito em C sobre o ESP-IDF e o FreeRTOS. A Tabela \ref
         \hline
         \texttt{db.c} & Persistência de usuários na NVS (nome e segredo TOTP de 32 bytes por posição). \\
         \hline
-        \texttt{communication/\allowbreak communication.c} & Configuração da pilha ZigBee: dispositivo final, \textit{endpoint} 1, clusters Basic, Identify, Time (cliente) e 0xFC00 (servidor); pareamento e sincronização de hora. \\
+        \texttt{communication/\allowbreak communication.c} & Inicialização do \textit{endpoint} 1 e dos clusters Basic, Identify, Time (cliente) e 0xFC00 (servidor), além do pareamento e da sincronização de hora. \\
         \hline
         \texttt{communication/\allowbreak protocol.c} & Leitura e escrita do envelope binário do protocolo. \\
         \hline
         \texttt{communication/\allowbreak crypto.c} & HMAC do envelope, comparação em tempo constante e autoteste com o vetor de referência. \\
         \hline
-        \texttt{communication/\allowbreak data\_stream\_server.c} & Tratamento dos comandos recebidos: verificação de HMAC e contador, execução e resposta. \\
+        \texttt{communication/\allowbreak data\_stream\_server.c} & Autenticação, execução e resposta aos pedidos ZigBee, com sinalização de atividade para renovar o prazo de repouso. \\
         \hline
         \texttt{communication/\allowbreak storage.c} & Chave de aplicação, contador persistente, posições de usuário e cache da última resposta. \\
         \hline
@@ -482,17 +491,19 @@ O \textit{firmware} foi escrito em C sobre o ESP-IDF e o FreeRTOS. A Tabela \ref
     \end{tabular}
 \end{table}
 
-\textbf{Inicialização.} No boot, a fechadura inicializa o teclado e o servo (que é posicionado travado), abre o banco na NVS e cria as tarefas. A tarefa de comunicação executa primeiro um autoteste criptográfico: calcula o HMAC do vetor de referência do protocolo e só inicia a pilha ZigBee se o resultado coincidir byte a byte com o esperado. Isso garante que a fechadura e o Pi calculam a autenticação da mesma forma.
+\textbf{Inicialização.} No boot, a fechadura inicializa o teclado, o buzzer e o servo em posição travada. Em seguida abre o banco na NVS e cria as tarefas. Com a NVS vazia, a criação do contador pode devolver o erro original de chave ausente, o que interrompe o boot antes de iniciar a comunicação. Quando a inicialização prossegue, a tarefa ZigBee confere o HMAC de um vetor de referência antes de carregar a pilha.
 
 \textbf{Validação do TOTP.} O TOTP segue a RFC 6238: HMAC-SHA1 sobre o número de períodos de 30 s desde a época Unix, truncado em 6 dígitos. Cada usuário tem um segredo de 32 bytes gerado pelo Pi no cadastro. Como a ESP32-H2 não tem relógio de tempo real com bateria, a hora é obtida do coordenador pelo cluster ZigBee Time; a fechadura só aceita a hora se o coordenador a declarar confiável (Seção \ref{sec:hora}).
 
-\textbf{Persistência.} Usuários, chave de aplicação e contador do protocolo são guardados na NVS (\textit{Non-Volatile Storage}) da \textit{flash}. O contador é gravado \textbf{antes} de qualquer efeito de um comando, para que um comando repetido nunca seja executado duas vezes, mesmo após um reinício.
+\textbf{Persistência.} A NVS armazena os usuários, a chave de aplicação provisionada e o contador do protocolo. O firmware grava o contador antes de executar comandos numerados, inclusive \texttt{listSlots}, para impedir que uma retransmissão repita o efeito. A consulta \texttt{readStatus} usa um desafio novo a cada pedido e dispensa essa gravação.
 
-\textbf{Estado da porta.} Não há sensor de posição; o estado reportado é o último comando executado pelo servo. As funções \texttt{openDoor} e \texttt{closeDoor} atualizam esse estado, e cada mudança gera um evento imediato para o Pi, seja ela causada por uma abertura remota, por um código válido ou pela tecla \texttt{\#}.
+\textbf{Estado da trava.} A indicação de travada ou destravada vem do último comando aplicado ao servo, pois o protótipo não mede a posição da porta nem da trava. As funções \texttt{openDoor} e \texttt{closeDoor} atualizam esse valor e permitem reportá-lo ao Pi quando há uma sessão de eventos ativa. Depois de cerca de 10 s na posição destravada, a tarefa principal chama \texttt{closeDoor}, ainda que a fechadura continue recebendo consultas ZigBee.
 
 \textbf{Eventos de acesso.} Cada código de seis dígitos digitado gera um evento de acesso. Se o código coincidir com o de um usuário, o evento leva a posição desse usuário e o resultado ``sucesso''; caso contrário, leva posição desconhecida e o resultado ``falha''. Os eventos são colocados na fila da tarefa ZigBee, que é a única a acessar a pilha de rede, e só são enviados quando há uma sessão ativa com o Pi. O estado compartilhado entre as tarefas usa variáveis atômicas.
 
-\textbf{Configuração do rádio e energia.} A fechadura é um dispositivo final ZigBee, com canal primário 13 e busca nos canais 11 a 26 como alternativa. Para economizar as pilhas, ela entra em \textit{deep sleep} após 20 s sem uso. Ela desperta quando qualquer tecla é pressionada, pois as linhas do teclado estão configuradas como fonte de despertar, ou por um temporizador a cada 5 s. A cada despertar, a placa reinicia, volta à rede ZigBee e retoma a comunicação com o Pi.
+\textbf{Configuração do rádio e energia.} O código solicita o papel de dispositivo final com receptor ativo e limita a busca ao canal 13. A configuração de compilação versionada ainda seleciona a biblioteca de coordenador ou roteador, ponto a conferir em uma compilação limpa.
+
+O prazo de sono profundo é de cerca de 20 s e recomeça sempre que a tarefa principal processa uma tecla, um acionamento do botão interno ou a indicação de um pedido ZigBee autenticado. A tarefa só inicia o repouso quando a trava está acionada, de modo que as consultas do painel podem adiar o sono sem adiar o travamento automático. No sono profundo, o rádio fica desligado até que o teclado ou o botão interno desperte a placa e ela retorne à rede.
 
 \section{\textit{Hardware} do módulo Wi-Fi}
 
@@ -501,22 +512,23 @@ O módulo Wi-Fi é um Raspberry Pi 3B+ (aarch64, cerca de 1~GB de RAM) com Debia
 \section{\textit{Software} do módulo Wi-Fi}
 \label{sec:sw-pi}
 
-O \textit{software} do Pi é um monorepositório TypeScript gerenciado com pnpm e Turborepo, com quatro pacotes:
+O monorepositório TypeScript fica em \texttt{raspberry\_pi/} e usa pnpm e Turborepo. O painel e a ponte são os dois aplicativos, apoiados pelos pacotes de persistência, contratos e interface:
 
 \begin{itemize}
     \item \textbf{\texttt{apps/web}}: painel administrativo em Next.js 16, com login, controle da porta, usuários e histórico de acessos;
     \item \textbf{\texttt{apps/zigbee}}: ponte ZigBee, um serviço HTTP interno que executa as operações na fechadura, coordena a rede ZigBee (biblioteca zigbee-herdsman) e implementa o protocolo SmartEntry v1;
     \item \textbf{\texttt{packages/db}}: banco SQLite (better-sqlite3) com migrações versionadas;
-    \item \textbf{\texttt{packages/shared}}: contratos de dados validados com Zod, usados pelos três pacotes acima.
+    \item \textbf{\texttt{packages/shared}}: contratos de dados validados com Zod, usados pela web, pela ponte e pelo banco;
+    \item \textbf{\texttt{packages/ui}}: componentes compartilhados do painel.
 \end{itemize}
 
 \subsection{Processos e implantação}
 
-Os dois serviços rodam como unidades do \textit{systemd} (\texttt{smart-locker-web} e \texttt{smart-locker-zigbee}), com usuário próprio sem privilégios e reinício automático. Apenas o Caddy fica exposto na rede, nas portas 80 e 443, com certificado emitido por uma autoridade local (\texttt{tls internal}); a web e a ponte escutam somente em \texttt{127.0.0.1}. Segredos ficam em \texttt{/etc/smart-entry} (permissão 600) e dados em \texttt{/var/lib/smart-entry}. O reinício completo do Pi foi validado: os três serviços voltam sozinhos.
+No Pi, os serviços \texttt{smart-locker-web} e \texttt{smart-locker-zigbee} rodam em \texttt{/opt/smart-entry}, com um usuário de serviço e reinício automático pelo \textit{systemd}. Ambos escutam em \texttt{127.0.0.1}, e o Caddy expõe o painel na rede local por HTTPS com um certificado da autoridade local. A configuração fica em \texttt{/etc/smart-entry} e os dados persistentes em \texttt{/var/lib/smart-entry}. Para atualizar o painel, é possível compilar o Next.js em outro computador, enviar o pacote por SSH e usar no Pi as dependências Linux ARM64 do mesmo arquivo de bloqueio do pnpm.
 
 \subsection{Ponte ZigBee}
 
-A ponte isola a interface web dos detalhes do rádio por meio de uma interface \texttt{LockTransport}, com duas implementações: um \textbf{simulador}, usado no desenvolvimento e nos testes automatizados, e o \textbf{transporte ZigBee real}. O transporte é escolhido por variável de ambiente (\texttt{SMART\_ENTRY\_TRANSPORT=zigbee}). A Tabela \ref{tab:api} lista a API interna.
+A interface \texttt{LockTransport} permite que a mesma API interna atenda ao simulador, usado no desenvolvimento, e ao rádio real. O modo ZigBee exige \texttt{SMART\_ENTRY\_TRANSPORT=zigbee} e a seleção explícita do protocolo \texttt{smart-entry-v1}. A Tabela \ref{tab:api} lista as rotas da ponte.
 
 \begin{table}[H]
     \centering
@@ -531,7 +543,11 @@ A ponte isola a interface web dos detalhes do rádio por meio de uma interface \
         \hline
         \texttt{GET /status} & Último estado da porta recebido. \\
         \hline
+        \texttt{POST /status/poll} & Consulta a fechadura e devolve o estado registrado, o resultado da consulta e o ID do acesso mais recente. \\
+        \hline
         \texttt{POST /unlock} & Destrava, aguarda a confirmação e registra no histórico. \\
+        \hline
+        \texttt{POST /lock} & Trava e aguarda a confirmação para atualizar o estado. \\
         \hline
         \texttt{GET /users} & Lista da réplica local. \\
         \hline
@@ -548,7 +564,9 @@ A ponte isola a interface web dos detalhes do rádio por meio de uma interface \
     \end{tabular}
 \end{table}
 
-Toda escrita vai primeiro à fechadura; a réplica só é alterada depois da confirmação autenticada. As operações com a fechadura são exclusivas: enquanto uma está pendente, outra recebe o erro 409 (\texttt{lock-busy}). Se um cadastro ou remoção não for confirmado a tempo, o resultado é incerto e a ponte exige uma sincronização antes de novas alterações. O segredo TOTP é gerado no Pi, enviado à fechadura e \textbf{nunca} armazenado no Pi: o QR code é mostrado uma única vez.
+Depois de receber uma confirmação autenticada de travamento ou destravamento, a ponte atualiza o estado no SQLite. As tentativas de destravamento remoto também entram no histórico, com o resultado do pedido. Para atender a esses comandos sem disputar o rádio com as leituras do painel, a ponte espera a consulta em andamento e dá prioridade ao comando antes de iniciar outra.
+
+O cadastro e a remoção só alteram a réplica após a confirmação da fechadura. Se ela se perder, a ponte exige uma sincronização antes de aceitar novas alterações de usuários. A renomeação é local, e o segredo TOTP gerado no cadastro é enviado à fechadura e usado no QR code exibido uma vez, sem ser gravado na réplica.
 
 \subsection{Banco de dados}
 
@@ -569,7 +587,7 @@ O SQLite opera em modo WAL com \texttt{synchronous=FULL}, para que uma confirma�
         \hline
         \texttt{access\_log} & Histórico de acessos: posição, nome no momento do evento, método e resultado. \\
         \hline
-        \texttt{link\_state} & Contador do protocolo (inteiro de 32 bits, reservado antes de cada transmissão). \\
+        \texttt{link\_state} & Contador de 32 bits reservado antes de cada novo comando numerado. \\
         \hline
         \texttt{lock\_recovery} & Indica que uma sincronização é obrigatória após uma escrita incerta. \\
         \hline
@@ -578,7 +596,7 @@ O SQLite opera em modo WAL com \texttt{synchronous=FULL}, para que uma confirma�
 
 \subsection{Aplicação web}
 
-O painel usa uma única conta de administrador. A senha é guardada apenas como \textit{hash} \texttt{scrypt}; a sessão dura 12 horas, em \textit{cookie} cifrado com os atributos \texttt{HttpOnly}, \texttt{Secure} e \texttt{SameSite=Strict}, e há limite de tentativas de login. Toda página, ação e rota de API verifica a sessão. O estado da porta é atualizado a cada 3 segundos enquanto a página está visível, e avisos indicam quando a fechadura está desconectada ou a ponte está fora do ar.
+O painel usa uma conta de administrador com senha protegida por \textit{hash} \texttt{scrypt} e limite de tentativas de login. As páginas e operações administrativas exigem uma sessão de 12 horas em \textit{cookie} cifrado com \texttt{HttpOnly}, \texttt{SameSite=Strict} e \texttt{Secure} em produção. Enquanto uma aba autenticada está visível, a ponte consulta a fechadura a cada segundo, compartilhando a requisição entre as abas. Se a fechadura para de responder, o painel conserva o último estado registrado e orienta a acordá-la pelo teclado. Quando a ponte fica indisponível, o painel informa a falha do serviço.
 
 % ----------------------------------------------------------
 \chapter{Protocolos de Comunicação}
@@ -612,7 +630,7 @@ Dois clusters ZCL são usados: o cluster privado \textbf{0xFC00}, que transporta
 
 \section{Protocolo de aplicação SmartEntry v1}
 
-A segurança da rede ZigBee protege contra quem está fora dela, mas o grupo optou por autenticar também cada mensagem de aplicação, para que nenhum dispositivo da rede consiga forjar, alterar ou repetir um comando de abertura. Cada comando do cluster 0xFC00 carrega um \textbf{envelope binário} (Tabela \ref{tab:envelope}), com inteiros em \textit{little endian}.
+A proteção da rede ZigBee é complementada por autenticação no cluster privado, com uma chave de aplicação compartilhada entre o Pi e a fechadura. Cada comando do cluster 0xFC00 carrega um \textbf{envelope binário} (Tabela \ref{tab:envelope}), com os campos numéricos em \textit{little endian}.
 
 \begin{table}[H]
     \centering
@@ -631,11 +649,11 @@ A segurança da rede ZigBee protege contra quem está fora dela, mas o grupo opt
         \hline
         3 & 1 & Posição do usuário (0 a 9) ou 0xFF \\
         \hline
-        4 & 4 & Contador do comando; em eventos, sequência da sessão \\
+        4 & 4 & Contador do comando, zero em \texttt{readStatus} ou sequência da sessão em eventos \\
         \hline
-        8 & 8 & Desafio aleatório da sessão \\
+        8 & 8 & Sessão de eventos ou desafio aleatório da consulta de estado \\
         \hline
-        16 & 4 & Prazo (\textit{deadline}) em segundos Unix; zero na sincronização e nos eventos \\
+        16 & 4 & Prazo em segundos Unix, com valor zero em \texttt{listSlots}, \texttt{readStatus} e eventos \\
         \hline
         20 & 1 & Tamanho $N$ dos dados (até 53 bytes) \\
         \hline
@@ -673,6 +691,10 @@ Incluir o endereço IEEE da fechadura impede que uma mensagem válida para um di
         \hline
         4 \texttt{unlock} & Sem dados & Estado destravado após acionar o servo \\
         \hline
+        6 \texttt{readStatus} & Contador e prazo zero, desafio novo e sessão de eventos esperada & Estado da trava e indicação de que a sessão corresponde à do ESP \\
+        \hline
+        7 \texttt{lock} & Sem dados & Estado travado após acionar o servo \\
+        \hline
     \end{tabular}
 \end{table}
 
@@ -682,10 +704,10 @@ Toda resposta começa por um código de resultado: sucesso (0), posição ocupad
 
 \begin{itemize}
     \item \textbf{Autenticidade e integridade}: a fechadura descarta em silêncio qualquer pedido com HMAC inválido, sem responder; a ponte descarta respostas e eventos inválidos.
-    \item \textbf{Anti-repetição}: o Pi reserva um contador novo no banco antes de cada transmissão; a fechadura só aceita contadores maiores que o último gravado e grava o novo valor antes de executar. Uma cópia exata do último pedido recebe a resposta já armazenada, sem repetir o efeito.
+    \item \textbf{Anti-repetição}: para comandos numerados, o Pi reserva o contador no banco e o ESP grava o novo valor antes de executar o pedido. Uma retransmissão pode receber a resposta em cache sem repetir o efeito. Em \texttt{readStatus}, o Pi usa um desafio novo e aceita apenas uma resposta autenticada que corresponda ao pedido pendente, o que permite consultar o estado sem gravar na NVS.
     \item \textbf{Sessão de eventos}: cada \texttt{listSlots} leva um desafio aleatório novo, que a fechadura adota para os eventos seguintes, numerados a partir de 1. O Pi rejeita eventos de sessões antigas ou com sequência repetida.
-    \item \textbf{Prazo}: o Pi envia em cada alteração um prazo igual à hora NTP mais 8 s, e a fechadura recusa comandos recebidos fora desse prazo.
-    \item \textbf{Presença}: a fechadura só é considerada conectada após uma resposta autenticada, e passa a desconectada depois de 90 s sem tráfego válido.
+    \item \textbf{Prazo}: cadastro, remoção, destravamento e travamento exigem NTP confirmado no Pi, que envia a hora atual mais 10 s. O firmware já devolve o prazo na resposta, mas ainda precisa validá-lo antes de acionar o servo ou alterar os cadastros.
+    \item \textbf{Presença}: o endpoint \texttt{/health} considera o rádio e os últimos 90 s de tráfego autenticado. No painel visível, o resultado de cada consulta de estado dá uma indicação mais rápida de perda de contato.
 \end{itemize}
 
 \section{Sincronização de hora}
@@ -695,7 +717,9 @@ A fechadura lê os atributos \texttt{time} e \texttt{timeStatus} do cluster Time
 
 \section{Ciclo de operação}
 
-A ponte sincroniza com a fechadura ao iniciar e a cada 30 s. Um comando é transmitido sem novas tentativas, com tempo limite de 12 s (a interface web espera até 15 s). Uma resposta perdida torna o resultado incerto; nesse caso, a próxima sincronização reconcilia a réplica. O pareamento é feito por uma ferramenta de linha de comando que abre o ingresso por até 3 minutos, aceita apenas o IEEE configurado e conclui quando a interrogação do dispositivo termina com sucesso.
+A ponte reconcilia os slots ao iniciar ou reconectar o coordenador e também quando o administrador solicita a sincronização. Com o painel visível, ela compartilha entre as abas uma consulta \texttt{readStatus} por segundo, no máximo, com uma janela de resposta de 850 ms. Se o ESP indicar que perdeu a sessão de eventos, a ponte volta a estabelecê-la com \texttt{listSlots} no ciclo seguinte.
+
+Nos demais pedidos feitos fora desse ciclo de consulta, a ponte pode retransmitir o mesmo envelope a cada 500 ms por até 10 s para recuperar uma resposta perdida ou voltar a falar com a fechadura depois que ela despertar. Durante o pareamento, uma ferramenta de linha de comando abre o ingresso por até três minutos e aceita apenas o IEEE configurado.
 
 % ----------------------------------------------------------
 \chapter{Ferramentas de Desenvolvimento e Linguagens}
@@ -743,7 +767,9 @@ A ponte sincroniza com a fechadura ao iniciar e a cada 30 s. Um comando é trans
 
 \section{Fechadura}
 
-O usuário interage com a fechadura pelo teclado matricial. Para entrar, ele abre o aplicativo autenticador (como Google Authenticator ou Aegis) configurado no cadastro e digita os seis dígitos do código atual; se o código for válido para algum usuário, o servo destrava a porta. Toda tentativa, válida ou não, é registrada no histórico do painel. A tecla \texttt{\#} trava a porta e qualquer outra tecla não numérica apaga a digitação em andamento. A Figura \ref{fig:prototype-lock} mostra o protótipo inicial da integração com o teclado.
+Para entrar, o usuário digita os seis dígitos exibidos pelo aplicativo autenticador. Quando o código corresponde a um cadastro, o servo destrava a porta e o buzzer emite um tom diferente daquele usado para indicar a rejeição. Se houver uma sessão ZigBee ativa, a tentativa também aparece no histórico do painel.
+
+A trava volta a ser acionada após cerca de 10 s, embora o usuário possa antecipar essa ação com a tecla \texttt{\#}. O botão interno alterna entre travar e destravar. A Figura \ref{fig:prototype-lock} mostra o protótipo inicial com o teclado.
 
 \begin{figure}[H]
     \centering
@@ -754,7 +780,7 @@ O usuário interage com a fechadura pelo teclado matricial. Para entrar, ele abr
 
 \section{Interface web}
 
-A interface foi primeiro esboçada em protótipos de tela (Figura \ref{fig:mockups}), que previam também RFID e um botão de travar. A versão implementada segue a mesma organização, adaptada ao escopo final.
+Os protótipos de tela da Figura \ref{fig:mockups} já previam o travamento pelo painel e incluíam o gerenciamento de RFID, que ficou na concepção inicial.
 
 \begin{figure}[H]
     \centering
@@ -771,7 +797,7 @@ A interface foi primeiro esboçada em protótipos de tela (Figura \ref{fig:mocku
     \end{subfigure}
 \end{figure}
 
-O painel é acessado pelo navegador, por HTTPS, na rede local (Figura \ref{fig:web-https}). Após o login com a senha do administrador, a página inicial (Figura \ref{fig:web-painel}) mostra o estado da porta, o botão \textit{Destravar}, a quantidade de usuários cadastrados, a última sincronização e os acessos recentes.
+Após o login por HTTPS na rede local (Figura \ref{fig:web-https}), a página inicial mostra o estado da trava, a última sincronização dos usuários e os acessos recentes. O botão muda entre \textit{Destravar} e \textit{Travar} conforme o último estado recebido, e o painel consulta a fechadura enquanto a aba está visível. Se a placa deixar de responder, o último estado continua na tela com a indicação de que a fechadura está sem resposta. A Figura \ref{fig:web-painel} registra a interface de um ensaio anterior ao travamento remoto.
 
 \begin{figure}[H]
     \centering
@@ -783,7 +809,7 @@ O painel é acessado pelo navegador, por HTTPS, na rede local (Figura \ref{fig:w
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.9\linewidth]{images/web_inicio.png}
-    \caption{Página inicial do painel com a fechadura em operação}
+    \caption{Registro de uma versão anterior da página inicial do painel}
     \label{fig:web-painel}
 \end{figure}
 
@@ -804,12 +830,12 @@ A página de usuários (Figura \ref{fig:web-usuarios}) permite cadastrar, renome
     \legend{O QR code e a chave em texto foram ocultados na figura, pois contêm o segredo TOTP do usuário.}
 \end{figure}
 
-A página de acessos (Figura \ref{fig:web-acessos}) mostra os últimos 200 registros, do mais recente ao mais antigo, com horário, usuário, método de entrada e resultado. Ela reúne os destravamentos pelo painel e as tentativas pelo teclado; um código que não corresponde a nenhum usuário aparece como ``Desconhecido'', e as falhas ficam em destaque.
+A página de acessos (Figura \ref{fig:web-acessos}) mostra os últimos 200 registros, do mais recente ao mais antigo, com horário, usuário, método de entrada e resultado. Ela reúne os destravamentos pelo painel e as tentativas pelo teclado e atualiza a lista quando chega um novo evento. As capturas retratam a interface durante os ensaios.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.9\linewidth]{images/web_acessos.png}
-    \caption{Página de histórico de acessos}
+    \caption{Registro da página de histórico de acessos durante os ensaios}
     \label{fig:web-acessos}
 \end{figure}
 
@@ -820,7 +846,7 @@ A página de acessos (Figura \ref{fig:web-acessos}) mostra os últimos 200 regis
 
 \section{Testes automatizados}
 
-O \textit{software} do Pi tem testes automatizados que rodam com o executor nativo do Node.js. Em 27/11/2026, as três suítes passaram integralmente (Tabela \ref{tab:testes-auto}).
+Os testes do \textit{software} do Pi usam o executor nativo do Node.js, que contabilizou 83 aprovações na execução de 27 de novembro de 2026. A execução local de 4 de dezembro passou pelos 95 testes da Tabela \ref{tab:testes-auto}. Entre os casos cobertos estão o compartilhamento de consultas entre abas, a recuperação da sessão de eventos e o travamento remoto, verificado no cliente web, na API da ponte e no transporte ZigBee com rádio simulado.
 
 \begin{table}[H]
     \centering
@@ -830,13 +856,13 @@ O \textit{software} do Pi tem testes automatizados que rodam com o executor nati
         \hline
         \textbf{Pacote} & \textbf{Testes} & \textbf{Cobertura} \\
         \hline
-        \texttt{apps/zigbee} & 53 & Rotas e erros da API, TOTP, protocolo v1 (vetor de referência, adulteração de bytes, replay, sessão, eventos), transporte, sincronização de hora, supervisão do rádio e mensagens de inicialização \\
+        \texttt{apps/zigbee} & 64 & API, TOTP, autenticação do protocolo, consulta de estado, travamento remoto, sessão de eventos, sincronização de hora e supervisão do rádio \\
         \hline
         \texttt{packages/db} & 16 & Sincronização por posição, transações, histórico, contador e migrações \\
         \hline
-        \texttt{apps/web} & 14 & Senha, sessão e cliente da API \\
+        \texttt{apps/web} & 15 & Senha, limite de tentativas de login e cliente da API \\
         \hline
-        \textbf{Total} & \textbf{83} & \textbf{Todos aprovados} \\
+        \textbf{Total} & \textbf{95} & \textbf{Todos aprovados} \\
         \hline
     \end{tabular}
 \end{table}
@@ -847,9 +873,11 @@ No \textit{firmware}, o autoteste criptográfico executado a cada boot confere o
 
 A instalação no Raspberry Pi 3B+ foi validada em 9/10/2026: testes, verificação de tipos e compilação executados no próprio Pi; login por HTTPS a partir de outro computador; atributos dos \textit{cookies} verificados; e reinício real do Pi, após o qual a web, a ponte e o Caddy voltaram automaticamente. Também foi verificado que a web e a ponte escutam apenas no endereço local do Pi, ficando o Caddy como único ponto de acesso ao painel.
 
+Em 4 de dezembro, também foi instalado por SSH um pacote do painel compilado fora do Raspberry Pi. Após a troca, a página de login e um arquivo estático responderam por HTTPS, e a API de status recusou uma chamada sem sessão.
+
 \section{Integração por rádio}
 
-A integração física entre o Pi e a fechadura foi feita em bancada em 13/11/2026, com a ponte no modo ZigBee real e um rastreamento temporário do protocolo, instalado apenas para essa sessão, que registrava os campos de controle de cada mensagem e nunca os dados. A fechadura entrou na rede e foi interrogada com sucesso pelo coordenador; em seguida, os testes da Tabela \ref{tab:testes-radio} foram executados pela API da ponte, a mesma usada pelo painel.
+A integração física entre o Pi e a fechadura foi feita em bancada em 13/11/2026, com a ponte no modo ZigBee real e um rastreamento temporário restrito aos campos de controle. A fechadura entrou na rede e respondeu à interrogação do coordenador, permitindo executar os testes da Tabela \ref{tab:testes-radio}. Os seis pedidos de sincronização em três minutos pertencem à configuração daquele ensaio, anterior a \texttt{readStatus}.
 
 \begin{table}[H]
     \centering
@@ -883,9 +911,11 @@ A integração física entre o Pi e a fechadura foi feita em bancada em 13/11/20
     \end{tabular}
 \end{table}
 
-Os contadores dos comandos cresceram de forma contínua (de 69 a 82 na sessão), sem nenhum caso de repetição, inclusive após reinícios do serviço. A latência entre o envio de um comando e a resposta da fechadura ficou abaixo de 1 s, a resolução do registro, o que atende ao RNF1 para a abertura remota.
+Os contadores observados na sessão cresceram de 69 a 82, inclusive após reinícios do serviço. No ensaio de abertura remota com a fechadura acordada, o pedido e a resposta apareceram no mesmo segundo do registro, cuja resolução era de 1 s.
 
 Depois dessa sessão, o protocolo foi ampliado para enviar o nome do usuário no cadastro e devolver na sincronização a lista das posições ocupadas, e o \textit{firmware} passou a reportar o travamento e a abertura feitos pelo teclado. Essas mudanças foram revalidadas fisicamente com sucesso.
+
+Na revisão de dezembro, a leitura do firmware mostrou que pedidos autenticados renovam o prazo de repouso, enquanto o tempo para acionar a trava após um destravamento corre de forma independente. Os testes do Pi exercitaram o comando remoto de travamento com respostas simuladas. Em bancada, ainda é preciso verificar o acionamento do servo nos dois casos, medir o consumo com o painel aberto e observar o retorno à rede depois do despertar.
 
 \section{Teste de ponta a ponta}
 
@@ -910,7 +940,7 @@ O resultado previsto era uma fechadura com autenticação TOTP pelo teclado, adm
     \item a rede ZigBee com o Pi como coordenador e um protocolo de aplicação autenticado, verificado em bancada nos dois sentidos, incluindo a rejeição de mensagens com chave errada.
 \end{itemize}
 
-Dos requisitos previstos, apenas o RFID, que era opcional, não foi realizado. A Tabela \ref{tab:req-status} detalha cada requisito.
+Os ensaios demonstraram o acesso por TOTP e o controle remoto no protótipo. A Tabela \ref{tab:req-status} distingue esses resultados dos requisitos que ainda dependem de medições, como disponibilidade e autonomia, e das pendências de proteção do firmware.
 
 % ----------------------------------------------------------
 \chapter{Problemas Enfrentados e Lições Aprendidas}
@@ -927,13 +957,13 @@ Dos requisitos previstos, apenas o RFID, que era opcional, não foi realizado. A
 
 \textbf{Relógio sem bateria.} O TOTP depende da hora correta, mas a ESP32-H2 não tem relógio de tempo real com bateria. A hora passou a vir do coordenador ZigBee, apenas quando o Pi está sincronizado por NTP. A primeira versão da fechadura rejeitava a hora recebida do Pi; a validação dos bits de estado do atributo \texttt{timeStatus} foi ajustada para aceitar a hora quando o coordenador se declara mestre ou fonte autoritativa.
 
-\textbf{Sono profundo e rádio.} O requisito de autonomia exige \textit{deep sleep}, mas nesse modo o rádio desliga e a fechadura não recebe comandos do Pi. A primeira versão despertava por um único pino dedicado. A solução final foi usar as próprias linhas do teclado como fonte de despertar, de modo que qualquer tecla acorde a placa, e acrescentar um despertar por temporizador a cada 5 s, para que a fechadura volte periodicamente à rede e responda ao Pi.
+\textbf{Sono profundo e rádio.} Durante o repouso, o rádio deixa de responder ao Raspberry Pi. Depois de despertar pelo teclado ou pelo botão interno, a fechadura volta à rede e permanece acordada enquanto recebe pedidos autenticados com frequência suficiente para renovar o prazo de repouso. Isso melhora a disponibilidade durante uma sessão administrativa, mas o efeito de deixar o painel aberto sobre a autonomia ainda precisa ser medido.
 
 \subsection*{Integração por rádio}
 
 \textbf{HMAC calculado de forma diferente nos dois lados.} Na primeira versão do \textit{firmware}, as partes da mensagem assinada eram copiadas todas para o início do mesmo \textit{buffer}, sobrescrevendo-se. Como resultado, nenhuma resposta da fechadura seria aceita pelo Pi. O erro foi encontrado comparando o código com a especificação e corrigido; o autoteste com o vetor de referência foi reativado no boot para evitar regressões.
 
-\textbf{Campo de prazo com lixo de memória.} A fechadura não lia nem escrevia os 4 bytes do prazo; nas respostas, esses bytes saíam com o conteúdo anterior da pilha, e o Pi, que confere se a resposta repete o prazo do pedido, descartava todas as respostas.
+\textbf{Campo de prazo nas respostas.} O Pi descartava respostas porque os quatro bytes do prazo vinham com conteúdo anterior da pilha. O firmware passou a ler e devolver o valor recebido, resolvendo a associação da resposta ao pedido. Ainda falta aplicar esse prazo antes de executar um comando.
 
 \textbf{Pareamento falhando.} A fechadura entrava na rede, mas a interrogação do coordenador falhava com ``não foi possível obter o \textit{node descriptor}''. A configuração do dispositivo final estava preenchida com os campos do tipo coordenador/roteador (os dois compartilham uma \textit{union} em C), o que provavelmente deixava zerado o intervalo de consulta ao coordenador. A correção configurou os campos do dispositivo final e manteve o receptor sempre ligado; foi necessário apagar a \textit{flash} da fechadura para que ela entrasse de novo na rede com a nova configuração.
 
@@ -941,7 +971,7 @@ Dos requisitos previstos, apenas o RFID, que era opcional, não foi realizado. A
 
 \subsection*{Módulo Wi-Fi}
 
-\textbf{Memória do Raspberry Pi 3B+.} A compilação da aplicação web com o Turbopack foi encerrada por falta de memória. A solução foi compilar no Pi com o Webpack e um único processo de compilação.
+\textbf{Memória do Raspberry Pi 3B+.} O Turbopack excedeu a memória disponível no primeiro build. O Webpack com um único processo permitiu compilar no Pi, e o empacotamento posterior em outro computador retirou essa etapa do deploy do painel.
 
 \textbf{Configuração ignorada.} O Turborepo, no modo estrito, só repassa às tarefas as variáveis de ambiente declaradas; a variável que seleciona o transporte real era descartada, e a ponte subia em silêncio com o simulador. As variáveis foram declaradas no \texttt{turbo.json}.
 
@@ -958,7 +988,7 @@ Dos requisitos previstos, apenas o RFID, que era opcional, não foi realizado. A
     \item \textbf{Simular o que ainda não existe.} O simulador da fechadura permitiu construir e testar toda a interface web e a API semanas antes de o rádio funcionar.
     \item \textbf{Integrar cedo.} Vários erros (HMAC, prazo, configuração do dispositivo final) só apareceram na primeira sessão de bancada. Uma integração mais cedo teria deixado mais tempo para os requisitos de energia.
     \item \textbf{Registros que não expõem segredos.} Depurar o rádio exige ver as mensagens, mas os registros não podem conter chaves nem segredos TOTP; registrar apenas campos de controle foi suficiente para diagnosticar a comunicação.
-    \item \textbf{Requisitos de energia definem a arquitetura.} O baixo consumo motivou a separação em dois módulos e exigiu combinar o sono profundo com despertares periódicos, para que a fechadura continuasse alcançável pelo Pi.
+    \item \textbf{Disponibilidade e autonomia precisam ser medidas juntas.} A fechadura economiza energia com o rádio desligado no repouso, enquanto o painel tende a mantê-la acordada durante o uso. Por isso, a autonomia precisa ser avaliada com um perfil de utilização que inclua o tempo de painel aberto.
 \end{itemize}
 
 % ----------------------------------------------------------
@@ -1108,7 +1138,7 @@ A Tabela \ref{tab:bom} apresenta os materiais do protótipo final.
     \end{tabular}
 \end{table}
 
-O relé, o leitor RFID MFRC522 e o botão de abertura interna, previstos na lista inicial, não fazem parte do protótipo final.
+O relé e o leitor RFID MFRC522 ficaram fora da montagem descrita. A pinagem atual do firmware também prevê um botão interno, conforme a Tabela \ref{tab:pinos}.
 
 % ----------------------------------------------------------
 \chapter{Protótipo Implementado}
@@ -1145,15 +1175,9 @@ As Figuras \ref{fig:foto-fechadura}, \ref{fig:foto-pi} e \ref{fig:foto-sistema} 
 
 \section{Avaliação do grupo}
 
-O grupo entregou um sistema funcional de ponta a ponta: a fechadura valida códigos TOTP digitados no teclado e aciona o servomotor, e o painel web, hospedado no Raspberry Pi, administra usuários e abre a porta remotamente por um canal ZigBee autenticado. A divisão em dois subgrupos, um para a fechadura e outro para o módulo Wi-Fi, permitiu trabalho em paralelo, e o protocolo escrito com vetor de teste foi o ponto de encontro entre eles.
+O protótipo integrou a validação de códigos TOTP e o acionamento do servo ao painel web, pelo qual o administrador pôde cadastrar usuários e destravar a porta por um canal ZigBee autenticado. A divisão entre a equipe da fechadura e a do módulo Wi-Fi permitiu desenvolver os dois lados em paralelo, com o protocolo e seu vetor de teste como referência para a integração.
 
-O principal ponto a melhorar foi a integração tardia entre os módulos, que concentrou correções nas últimas semanas. O único requisito que ficou de fora foi o RFID, que era opcional. Como trabalhos futuros, destacam-se:
-
-\begin{itemize}
-    \item integrar o leitor RFID como segundo fator de autenticação.
-\end{itemize}
-
-\pendente{revisar e completar a avaliação do grupo.}
+O principal ponto a melhorar foi a integração tardia, que concentrou correções nas últimas semanas. A próxima etapa é validar a inicialização, a proteção dos comandos e a autonomia com o hardware integrado, antes de retomar a autenticação opcional por RFID.
 
 \section{Participação dos integrantes}
 
@@ -1200,9 +1224,9 @@ A Tabela \ref{tab:participacao} resume as principais contribuições de cada int
 \addcontentsline{toc}{chapter}{Conclusão}
 % ----------------------------------------------------------
 
-O SmartEntry atingiu seu objetivo central: uma fechadura que autentica usuários por senhas temporárias digitadas em um teclado, administrada por um painel web e conectada por um canal sem fio autenticado. O projeto exercitou os principais temas de sistemas embarcados: a integração de periféricos sob um sistema operacional de tempo real, a persistência em memória não volátil, a comunicação sem fio de baixo consumo e o projeto de um protocolo seguro entre dois dispositivos com recursos muito diferentes.
+O SmartEntry integrou a entrada por senhas temporárias ao gerenciamento remoto por ZigBee. Em bancada, a equipe demonstrou o cadastro pelo painel, a entrada pelo teclado e o destravamento remoto, além de observar que a fechadura rejeitou pedidos assinados com uma chave incorreta.
 
-A principal lição técnica foi que segurança e consumo de energia precisam ser tratados desde a arquitetura. A autenticação de cada mensagem, com contador e sessão, funcionou em bancada e resistiu à chave errada; e o sono profundo com despertar pelo teclado e por temporizador permitiu operar com pilhas sem perder a comunicação com o painel.
+A revisão acrescentou o travamento pelo painel e por tempo, além de permitir consultas de estado sem uma gravação de contador a cada leitura. Como essas consultas prolongam o tempo em que o rádio fica ativo, a medição de autonomia precisa incluir períodos de uso do painel. A verificação do travamento em bancada e a validação dos prazos dos comandos no ESP também permanecem pendentes.
 
 \bibliography{abntex2-modelo-references}
 

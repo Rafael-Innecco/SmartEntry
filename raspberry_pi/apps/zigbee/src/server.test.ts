@@ -239,6 +239,28 @@ describe("POST /unlock", () => {
   })
 })
 
+describe("POST /lock", () => {
+  test("locks an unlocked door and publishes the confirmed status", async () => {
+    assert.equal((await call("POST", "/unlock")).status, 200)
+    assert.deepEqual(await call("POST", "/lock"), { status: 200, body: { ok: true } })
+    assert.equal(
+      statusResponseSchema.parse((await call("GET", "/status")).body).locked,
+      true
+    )
+    assert.equal(accessLogResponseSchema.parse((await call("GET", "/access-log")).body).entries.length, 1)
+  })
+
+  test("keeps the unlocked status if the lock is unreachable", async () => {
+    assert.equal((await call("POST", "/unlock")).status, 200)
+    lock.configure({ unreachable: true })
+    assert.equal((await call("POST", "/lock")).status, 503)
+    assert.equal(
+      statusResponseSchema.parse((await call("GET", "/status")).body).locked,
+      false
+    )
+  })
+})
+
 describe("POST /sync", () => {
   test("refreshes the stored status only after a successful lock query", async () => {
     const previous = { locked: false, updatedAt: "2026-01-01T00:00:00.000Z" }

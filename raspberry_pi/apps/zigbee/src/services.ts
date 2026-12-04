@@ -153,6 +153,10 @@ export function createServices(
       }
     },
 
+    async lock(): Promise<void> {
+      await exclusive(() => lock.lock(), false, false)
+    },
+
     async registerUser({
       id,
       name,

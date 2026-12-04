@@ -73,6 +73,12 @@ export function createFakeLockTransport(
       pushStatus()
     },
 
+    async lock() {
+      await roundTrip()
+      locked = true
+      pushStatus()
+    },
+
     onStatusPush(handler) {
       statusHandler = handler
     },

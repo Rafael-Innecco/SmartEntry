@@ -1,8 +1,8 @@
 # Firmware da fechadura SmartEntry
 
-O ESP32-H2 lê o teclado, valida os códigos TOTP, aciona o servo e envia estado e eventos ao Raspberry Pi por Zigbee. Digite os seis dígitos do autenticador para destravar e pressione `#` para travar.
+Para destravar a fechadura, digite os seis dígitos do autenticador. O firmware volta a acionar a trava após cerca de dez segundos, mesmo que o painel mantenha a placa acordada. Antes disso, é possível travar com a tecla `#` ou pelo painel, enquanto o botão interno alterna entre os dois estados. Como o protótipo não tem sensor de porta, o ESP32-H2 reporta ao Raspberry Pi a posição comandada do servo.
 
-Após cerca de 20 segundos sem atividade no teclado, a fechadura entra em sono profundo. Qualquer tecla ou o botão interno pode acordá-la. O rádio volta a responder depois que o ESP inicia e retorna à rede.
+Com a trava acionada, a fechadura pode entrar em sono profundo após cerca de vinte segundos sem atividade. Cada tecla processada, acionamento do botão interno ou pedido Zigbee autenticado reinicia essa contagem, de modo que as consultas do painel podem manter a placa acordada. Uma vez em sono profundo, ela desliga o rádio e só volta à rede quando o teclado ou o botão interno a desperta.
 
 ## Build e gravação
 

@@ -9,29 +9,32 @@ import { cn } from "@workspace/ui/lib/utils"
 import { LockIcon, LockOpenIcon } from "lucide-react"
 import { toast } from "sonner"
 
-import { unlockDoor } from "@/actions/lock"
+import { lockDoor, unlockDoor } from "@/actions/lock"
 import { usePolledLockStatus } from "@/components/lock-monitor"
 import { formatDateTime } from "@/lib/format"
 
 export function StatusPanel({ status: initialStatus }: { status: LockStatus | null }) {
   const [error, setError] = useState<string | null>(null)
-  const [unlocking, startUnlock] = useTransition()
+  const [pending, startTransition] = useTransition()
   const polledStatus = usePolledLockStatus()
   const status = polledStatus && (!initialStatus || polledStatus.updatedAt >= initialStatus.updatedAt)
     ? polledStatus
     : initialStatus
 
-  function handleUnlock() {
+  function handleLockAction() {
+    if (!status) return
+    const shouldLock = !status.locked
     setError(null)
-    startUnlock(async () => {
-      const result = await unlockDoor()
-      if (result.ok) toast.success("Porta destravada.")
+    startTransition(async () => {
+      const result = await (shouldLock ? lockDoor() : unlockDoor())
+      if (result.ok) toast.success(shouldLock ? "Porta travada." : "Porta destravada.")
       else setError(result.message)
     })
   }
 
-  const locked = status?.locked ?? true
+  const locked = status?.locked
   const Icon = locked ? LockIcon : LockOpenIcon
+  const ActionIcon = locked ? LockOpenIcon : LockIcon
 
   return (
     <Card>
@@ -57,12 +60,14 @@ export function StatusPanel({ status: initialStatus }: { status: LockStatus | nu
         </p>
       </CardHeader>
       <CardContent className="flex flex-col gap-2">
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-          <Button onClick={handleUnlock} disabled={unlocking} size="lg">
-            <LockOpenIcon data-icon="inline-start" aria-hidden />
-            {unlocking ? "Aguardando a fechadura…" : "Destravar"}
-          </Button>
-        </div>
+        {status && (
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            <Button onClick={handleLockAction} disabled={pending} size="lg">
+              <ActionIcon data-icon="inline-start" aria-hidden />
+              {pending ? "Aguardando a fechadura…" : locked ? "Destravar" : "Travar"}
+            </Button>
+          </div>
+        )}
         {error && (
           <p role="alert" className="text-xs text-destructive">
             {error}

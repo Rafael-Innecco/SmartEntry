@@ -1,6 +1,6 @@
 # Operação do SmartEntry
 
-O Caddy recebe HTTPS e encaminha ao painel Next.js em `127.0.0.1:3000`. O painel chama o serviço Zigbee em `127.0.0.1:4000`. O serviço grava estado, usuários e acessos no SQLite e conversa com o ESP32-H2 pelo dongle. A fechadura armazena os segredos TOTP e decide se libera o acesso. [Protocolo Zigbee](protocolo-zigbee-v1.md)
+O monorepo em `raspberry_pi/` reúne o [painel web](../raspberry_pi/apps/web/) e o [serviço Zigbee](../raspberry_pi/apps/zigbee/). No Raspberry Pi, o Caddy recebe as conexões HTTPS e as encaminha ao painel Next.js em `127.0.0.1:3000`. Para consultar ou comandar a trava, o painel chama o serviço em `127.0.0.1:4000`, que conversa com o ESP32-H2 pelo dongle e mantém no SQLite o estado, a lista de usuários e o histórico de acessos. A fechadura guarda os segredos TOTP e valida os códigos digitados no teclado. [Protocolo Zigbee](protocolo-zigbee-v1.md)
 
 ## Desenvolvimento local
 
@@ -68,12 +68,12 @@ sudo -u smart-entry /usr/bin/node --env-file=/etc/smart-entry/coordinator.env --
 
 | Subcomando | Uso |
 | --- | --- |
-| `init 15` | Cria a identidade de uma rede nova em diretório de estado vazio. Escolha um canal compatível com a busca do ESP. |
+| `init 13` | Cria a identidade de uma rede nova em diretório de estado vazio. O firmware deste checkout busca no canal 13. |
 | `diagnose` | Mostra o firmware do dongle e os dispositivos conhecidos, com pareamento fechado. |
 | `pair 60` | Abre uma janela de 60 segundos para o IEEE configurado. Coloque o ESP em modo de entrada na rede. |
 | `probe` | Lê o cluster Basic da fechadura para confirmar comunicação. |
 
-Para o transporte real, confira as [pendências do firmware](protocolo-zigbee-v1.md#validação-do-firmware) e configure `SMART_ENTRY_TRANSPORT=zigbee` e `SMART_ENTRY_ZIGBEE_PROTOCOL=smart-entry-v1` em `zigbee.env`, junto dos dados do dongle e da fechadura. Provisione a mesma chave de aplicação de 32 bytes no ESP e no arquivo indicado por `SMART_ENTRY_LOCK_HMAC_KEY_PATH`, legível apenas por `smart-entry`. Confirme o relógio do Pi com NTP e reinicie a ponte. O polling físico exige firmware com `readStatus`.
+Para o transporte real, configure `SMART_ENTRY_TRANSPORT=zigbee` e `SMART_ENTRY_ZIGBEE_PROTOCOL=smart-entry-v1` em `zigbee.env`, junto dos dados do dongle e da fechadura. Provisione a mesma chave de aplicação de 32 bytes no ESP e no arquivo indicado por `SMART_ENTRY_LOCK_HMAC_KEY_PATH`, legível apenas por `smart-entry`, e confirme que o relógio do Pi está sincronizado por NTP antes de reiniciar a ponte. Ao atualizar o painel e a ponte, use um firmware que implemente `readStatus` e `lock` para que tanto a consulta da trava quanto o travamento remoto funcionem. [Pendências do firmware](protocolo-zigbee-v1.md#validação-do-firmware)
 
 ## Verificação e recuperação
 
@@ -83,7 +83,9 @@ curl --fail http://127.0.0.1:4000/health
 sudo journalctl -u smart-locker-web -u smart-locker-zigbee -n 80 --no-pager
 ```
 
-Com uma aba autenticada e visível, o Pi compartilha uma consulta de estado por segundo entre as abas. Comandos como **Destravar** têm prioridade. Se a fechadura parar de responder, o painel exibe o último registro e orienta a pressionar uma tecla para acordá-la. O painel atualiza o histórico quando chega um novo acesso.
+O botão do painel oferece **Destravar** ou **Travar** conforme o último estado recebido da fechadura. Depois de destravá-la, o firmware volta a acionar a trava após cerca de dez segundos. Se o painel informar que o comando ficou sem confirmação, confira o estado antes de repetir a ação.
+
+Enquanto houver uma aba autenticada e visível, o Pi compartilha entre as abas uma consulta de estado por segundo, no máximo, e dá prioridade aos comandos. Essas consultas renovam o prazo de repouso enquanto a fechadura responde. Se ela estiver em sono profundo, o painel preserva o último estado recebido e orienta a pressionar uma tecla para acordá-la. O histórico se atualiza à medida que chegam novos registros de acesso.
 
 Use **Sincronizar com a fechadura** em **Usuários** para reconciliar os slots, inclusive após um cadastro ou remoção sem confirmação. Se um cadastro tardio aparecer sem QR code, remova o slot e cadastre novamente.
 

@@ -13,6 +13,7 @@ export const Command = {
   clearUser: 3,
   unlock: 4,
   readStatus: 6,
+  lock: 7,
 } as const
 export const Event = { status: 1, access: 2 } as const
 export const Result = {
@@ -75,7 +76,7 @@ export function encodePacket(
     packet.opcode < 1 ||
     (packet.kind === 2
       ? packet.opcode > Event.access
-      : packet.opcode > Command.unlock && packet.opcode !== Command.readStatus) ||
+      : !Object.values(Command).some((opcode) => opcode === packet.opcode)) ||
     !(
       packet.slot === NO_SLOT ||
       (Number.isInteger(packet.slot) && packet.slot >= 0 && packet.slot < LOCK_SLOT_COUNT)
