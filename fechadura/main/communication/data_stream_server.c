@@ -147,6 +147,8 @@ handle_smart_entry_request(const ezb_zcl_cmd_hdr_t *header,
     };
     memcpy(rsp_env.session, req_env.session, SMART_ENTRY_SESSION_CHALLENGE_LEN);
 
+    setKeepAwake();
+
     /* A signed read echoes a fresh challenge and never changes stored state. */
     if (req_env.opcode == SMART_ENTRY_OPCODE_READ_STATUS) {
         rsp_env.data[0] = SMART_ENTRY_RESULT_BAD_PAYLOAD;
@@ -195,8 +197,6 @@ handle_smart_entry_request(const ezb_zcl_cmd_hdr_t *header,
         send_zcl_response(header, &rsp_env, app_key, ieee_be);
         return EZB_ZCL_STATUS_SUCCESS;
     }
-
-    setKeepAwake();
 
     /* Dispatch Opcodes */
     switch (req_env.opcode) {
