@@ -104,12 +104,13 @@ void app_main(void) {
 
     int ticks;
     int ticks_to_sleep = wakeup_cause != 16 ? 200 : 30;
+
+    ESP_LOGI(TAG, "Wake cause: %d", wakeup_cause);
+
     // wait for ~20 seconds
     for (ticks = 0; ticks < ticks_to_sleep; ticks++) {
         // for (;;) {
         vTaskDelay(100 / portTICK_PERIOD_MS);
-        ESP_LOGI(TAG, "Wake cause: %d // ttw: %d", wakeup_cause,
-                 ticks_to_sleep);
 
         char c;
         int is_queue_empty = readKeyboardQueue(&c);
