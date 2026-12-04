@@ -116,11 +116,16 @@ void app_main(void) {
 
     int ticks;
     int ticks_to_sleep = DEFAULT_TTS;
+    int closeticks = 0;
+    int ticks_to_close = 100;
+    int last_lock_state = smart_entry_get_lock_state();
 
     ESP_LOGI(TAG, "Wake cause: %d", wakeup_cause);
 
     // wait for ~20 seconds
-    for (ticks = 0; ticks < ticks_to_sleep; ticks++) {
+    for (ticks = 0;
+         ticks < ticks_to_sleep || last_lock_state == SMART_ENTRY_DOOR_UNLOCKED;
+         ticks++) {
         // for (;;) {
         vTaskDelay(100 / portTICK_PERIOD_MS);
 
@@ -138,6 +143,19 @@ void app_main(void) {
             ESP_LOGI(TAG, "ZIGBEE EXTENSION");
             ticks = 0;
             ticks_to_sleep = DEFAULT_TTS;
+        }
+
+        if (smart_entry_get_lock_state() != last_lock_state) {
+            closeticks = 0;
+            last_lock_state = last_lock_state ? 0 : 1;
+        } else {
+            closeticks += 1;
+        }
+
+        if (closeticks >= ticks_to_close &&
+            last_lock_state == SMART_ENTRY_DOOR_UNLOCKED) {
+            closeticks = 0;
+            closeDoor();
         }
 
         ESP_LOGI(TAG, "TTS LEFT = %d", ticks_to_sleep - ticks);
@@ -172,8 +190,6 @@ void app_main(void) {
             }
         }
     }
-
-    closeDoor();
 
     go_to_sleep();
 
