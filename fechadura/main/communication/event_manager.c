@@ -173,7 +173,8 @@ static void report_keypad_access_denied(void *ctx) {
 }
 
 static void queue_local_event(esp_zigbee_callback_t callback, void *ctx) {
-    // A listSlots request can establish a session only after the Zigbee task starts.
+    // A listSlots request can establish a session only after the Zigbee task
+    // starts.
     if (smart_entry_event_is_session_active() &&
         esp_zigbee_task_queue_post(callback, ctx) != ESP_OK) {
         ESP_LOGW(TAG, "Could not queue local lock event");

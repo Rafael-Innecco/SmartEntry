@@ -20,7 +20,9 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "buzzer.h"
 #include "communication/communication.h"
+#include "communication/data_stream_server.h"
 #include "communication/event_manager.h"
 #include "db.h"
 #include "esp_sleep.h"
@@ -29,10 +31,11 @@
 #include "password.h"
 #include "sleep.h"
 #include "totp/totp.h"
-#include "buzzer.h"
 
 #define TAG "main"
 #define TIMER_WAKEUP_CAUSE 16
+
+#define DEFAULT_TTS 200
 
 void app_main(void) {
     printf("Hello world - GPIOD!\n");
@@ -110,7 +113,7 @@ void app_main(void) {
     int i = 0;
 
     int ticks;
-    int ticks_to_sleep = wakeup_cause != 16 ? 200 : 30;
+    int ticks_to_sleep = DEFAULT_TTS;
 
     ESP_LOGI(TAG, "Wake cause: %d", wakeup_cause);
 
@@ -127,11 +130,19 @@ void app_main(void) {
             buzz(880, 300);
         }
 
+        if (checkCommKeepAwake()) {
+            ESP_LOGI(TAG, "ZIGBEE EXTENSION");
+            ticks = 0;
+            ticks_to_sleep = DEFAULT_TTS;
+        }
+
+        ESP_LOGI(TAG, "TTS LEFT = %d", ticks_to_sleep - ticks);
+
         if (is_queue_empty) {
             continue;
         } else if (('0' > c) || (c > '9')) {
             ticks = 0;
-            ticks_to_sleep = 200;
+            ticks_to_sleep = DEFAULT_TTS;
             i = 0;
             if (c == '#') {
                 closeDoor();
@@ -139,7 +150,7 @@ void app_main(void) {
             }
         } else {
             ticks = 0;
-            ticks_to_sleep = 200;
+            ticks_to_sleep = DEFAULT_TTS;
             pass[i] = c - '0';
             printf("%d: read %d\n", i, pass[i]);
 

@@ -2,14 +2,17 @@
 #include "crypto.h"
 #include "esp_log.h"
 #include "event_manager.h"
+#include "freertos/idf_additions.h"
 #include "lock_controller.h"
 #include "protocol.h"
 #include "storage.h"
 #include "time_sync.h"
+#include <stdatomic.h>
 #include <stdint.h>
 #include <string.h>
 
 static const char *TAG = "SE_SERVER";
+static atomic_uchar s_keep_awake = 0;
 
 #define CMD_HDR_TO_RSP(header)                                                 \
     {                                                                          \
@@ -22,6 +25,16 @@ static const char *TAG = "SE_SERVER";
                .direction = EZB_ZCL_CMD_DIRECTION_TO_CLI,                      \
                .dis_default_rsp = true},                                       \
     }
+
+void setKeepAwake() { atomic_store(&s_keep_awake, 1); }
+
+int checkCommKeepAwake() {
+    if (atomic_load(&s_keep_awake)) {
+        atomic_store(&s_keep_awake, 0);
+        return 1;
+    }
+    return 0;
+}
 
 static ezb_err_t
 send_zcl_response(const ezb_zcl_cmd_hdr_t *header,
@@ -165,6 +178,8 @@ handle_smart_entry_request(const ezb_zcl_cmd_hdr_t *header,
         send_zcl_response(header, &rsp_env, app_key, ieee_be);
         return EZB_ZCL_STATUS_SUCCESS;
     }
+
+    setKeepAwake();
 
     /* Dispatch Opcodes */
     switch (req_env.opcode) {

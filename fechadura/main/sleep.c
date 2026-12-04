@@ -2,21 +2,17 @@
 #include "esp_log.h"
 #include "esp_sleep.h"
 #include "gpio.h"
-#include "keyboard.h"
 #include "hal/gpio_types.h"
+#include "keyboard.h"
 
 #include "sleep.h"
 
 #define TAG "sleep"
 
 void setup_deep_sleep_wakeup(void) {
-    const uint64_t wakeup_mask = (
-        1ULL << KBD_R1_PIN |
-        1ULL << KBD_R2_PIN |
-        1ULL << KBD_R3_PIN |
-        1ULL << KBD_R4_PIN |
-        1ULL << INTERNAL_BUTTON_PIN
-    );
+    const uint64_t wakeup_mask =
+        (1ULL << KBD_R1_PIN | 1ULL << KBD_R2_PIN | 1ULL << KBD_R3_PIN |
+         1ULL << KBD_R4_PIN | 1ULL << INTERNAL_BUTTON_PIN);
 
     // setup row pins as pullup
     const gpio_config_t config = {
@@ -32,8 +28,8 @@ void setup_deep_sleep_wakeup(void) {
     // during deep sleep, so the pull ups are kept. The columns are driven low
     // in go_to_sleep(), so any keypress pulls its row low.
     ESP_LOGI(TAG, "Enabling keyboard wakeup");
-    ESP_ERROR_CHECK(esp_sleep_enable_ext1_wakeup_io(wakeup_mask,
-                                                    ESP_EXT1_WAKEUP_ANY_LOW));
+    ESP_ERROR_CHECK(
+        esp_sleep_enable_ext1_wakeup_io(wakeup_mask, ESP_EXT1_WAKEUP_ANY_LOW));
 }
 
 void go_to_sleep() {

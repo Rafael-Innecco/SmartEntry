@@ -11,6 +11,7 @@ extern "C" {
 
 void esp_zigbee_zcl_smart_entry_server_init(uint8_t ep_id);
 void esp_zigbee_zcl_smart_entry_server_deinit(uint8_t ep_id);
+int checkCommKeepAwake();
 
 #ifdef __cplusplus
 }
