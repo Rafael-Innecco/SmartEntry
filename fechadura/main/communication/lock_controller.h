@@ -32,6 +32,8 @@ void smart_entry_set_lock_state(uint8_t locked);
  */
 bool smart_entry_perform_unlock(void);
 
+bool smart_entry_perform_lock(void);
+
 #ifdef __cplusplus
 }
 #endif

@@ -32,3 +32,13 @@ bool smart_entry_perform_unlock(void) {
 
     return true;
 }
+
+bool smart_entry_perform_lock(void) {
+    ESP_LOGI(TAG, "Actuating physical lock mechanism...");
+    closeDoor();
+
+    /* Notify coordinator of status change */
+    smart_entry_send_status_event(smart_entry_get_lock_state());
+
+    return true;
+}

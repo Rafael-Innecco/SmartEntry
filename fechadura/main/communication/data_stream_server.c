@@ -312,6 +312,26 @@ handle_smart_entry_request(const ezb_zcl_cmd_hdr_t *header,
         break;
     }
 
+    case SMART_ENTRY_OPCODE_LOCK: {
+        ESP_LOGI(TAG, "Received LOCK OPCODE");
+        /* Opcode 4 unlock: slot FF, no data */
+        if (req_env.slot != SMART_ENTRY_SLOT_UNASSIGNED ||
+            req_env.data_len != 0) {
+            rsp_env.data[0] = SMART_ENTRY_RESULT_BAD_PAYLOAD;
+            break;
+        }
+
+        if (!smart_entry_perform_lock()) {
+            rsp_env.data[0] = SMART_ENTRY_RESULT_PERSIST_OR_MECH_FAIL;
+            break;
+        }
+
+        rsp_env.data[0] = SMART_ENTRY_RESULT_SUCCESS;
+        rsp_env.data[1] = SMART_ENTRY_DOOR_LOCKED;
+        rsp_env.data_len = 2;
+        break;
+    }
+
     default:
         ESP_LOGE(TAG, "Received UNKNOWN OPCODE");
         rsp_env.data[0] = SMART_ENTRY_RESULT_BAD_PAYLOAD;
