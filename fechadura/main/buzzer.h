@@ -1,4 +1,8 @@
-#define BZR_PIN GPIO_NUM_9
+#ifndef BUZZER_H
+#define BUZZER_H
 
-void initialize_buzzer_gpio(void);
-void buzz(int frequency);
+#include <stdint.h>
+
+void buzz(uint32_t frequency_hz, uint32_t duration_ms);
+
+#endif

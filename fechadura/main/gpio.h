@@ -16,4 +16,6 @@
 
 #define INTERNAL_BUTTON_PIN GPIO_NUM_8
 
+#define BUZZER_PIN GPIO_NUM_5
+
 #endif

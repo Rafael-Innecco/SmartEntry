@@ -29,6 +29,7 @@
 #include "password.h"
 #include "sleep.h"
 #include "totp/totp.h"
+#include "buzzer.h"
 
 #define TAG "main"
 #define TIMER_WAKEUP_CAUSE 16
@@ -117,6 +118,7 @@ void app_main(void) {
 
         if (getInternalButton()) {
             toggleDoor();
+            buzz(880, 4);
         }
 
         if (is_queue_empty) {
