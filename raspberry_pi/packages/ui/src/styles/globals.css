@@ -130,3 +130,13 @@
     cursor: pointer;
     }
 }
+
+.cn-toast[data-sonner-toast][data-styled="true"] > [data-close-button] {
+  position: static;
+  order: 1;
+  flex: none;
+  margin-left: auto;
+  width: 24px;
+  height: 24px;
+  transform: none;
+}

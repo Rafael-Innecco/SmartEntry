@@ -33,7 +33,7 @@ export default function RootLayout({
       <body>
         <ThemeProvider>
           {children}
-          <Toaster position="top-center" />
+          <Toaster position="bottom-center" duration={2500} closeButton />
         </ThemeProvider>
       </body>
     </html>
