@@ -6,8 +6,8 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
-#include "lock.h"
 #include "gpio.h"
+#include "lock.h"
 
 #define TAG "lock"
 
@@ -25,7 +25,7 @@ SemaphoreHandle_t lock_semaph;
 mcpwm_cmpr_handle_t pwm_comparator;
 
 enum {
-    CLOSED=0,
+    CLOSED = 0,
     OPENED,
 } lock_state;
 

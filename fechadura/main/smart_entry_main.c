@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: CC0-1.0
  */
 
+#include "communication/protocol.h"
 #include "esp_chip_info.h"
 #include "esp_flash.h"
 #include "esp_log.h"
@@ -24,6 +25,7 @@
 #include "communication/communication.h"
 #include "communication/data_stream_server.h"
 #include "communication/event_manager.h"
+#include "communication/lock_controller.h"
 #include "db.h"
 #include "esp_sleep.h"
 #include "keyboard.h"
@@ -128,6 +130,8 @@ void app_main(void) {
         if (getInternalButton()) {
             toggleDoor();
             buzz(880, 300);
+            ticks = 0;
+            ticks_to_sleep = DEFAULT_TTS;
         }
 
         if (checkCommKeepAwake()) {
@@ -168,6 +172,8 @@ void app_main(void) {
             }
         }
     }
+
+    closeDoor();
 
     go_to_sleep();
 
