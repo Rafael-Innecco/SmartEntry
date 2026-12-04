@@ -35,6 +35,12 @@ bool smart_entry_event_is_session_active(void) {
     return atomic_load(&s_session_active);
 }
 
+bool smart_entry_event_matches_session(
+    const uint8_t session[SMART_ENTRY_SESSION_CHALLENGE_LEN]) {
+    return smart_entry_event_is_session_active() &&
+           memcmp(s_session_challenge, session, sizeof(s_session_challenge)) == 0;
+}
+
 static bool send_envelope_event(const smart_entry_envelope_t *env) {
     if (!smart_entry_event_is_session_active()) {
         ESP_LOGW(TAG, "Cannot send event: no active session from coordinator");

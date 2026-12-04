@@ -64,8 +64,10 @@ send_zcl_response(const ezb_zcl_cmd_hdr_t *header,
     memcpy(&zcl_payload[1], env_buf, total_env_len);
 
     /* Cache response for replay protection */
-    smart_entry_storage_cache_response(rsp_env->counter, zcl_payload,
-                                       total_env_len + 1);
+    if (rsp_env->opcode != SMART_ENTRY_OPCODE_READ_STATUS) {
+        smart_entry_storage_cache_response(rsp_env->counter, zcl_payload,
+                                           total_env_len + 1);
+    }
 
     ezb_zcl_custom_cluster_cmd_t cmd_req = {
         .cmd_ctrl = CMD_HDR_TO_RSP(header),
@@ -144,6 +146,21 @@ handle_smart_entry_request(const ezb_zcl_cmd_hdr_t *header,
         .data_len = 1,
     };
     memcpy(rsp_env.session, req_env.session, SMART_ENTRY_SESSION_CHALLENGE_LEN);
+
+    /* A signed read echoes a fresh challenge and never changes stored state. */
+    if (req_env.opcode == SMART_ENTRY_OPCODE_READ_STATUS) {
+        rsp_env.data[0] = SMART_ENTRY_RESULT_BAD_PAYLOAD;
+        if (req_env.slot == SMART_ENTRY_SLOT_UNASSIGNED &&
+            req_env.counter == 0 && req_env.deadline == 0 &&
+            req_env.data_len == SMART_ENTRY_SESSION_CHALLENGE_LEN) {
+            rsp_env.data[0] = SMART_ENTRY_RESULT_SUCCESS;
+            rsp_env.data[1] = smart_entry_get_lock_state();
+            rsp_env.data[2] = smart_entry_event_matches_session(req_env.data);
+            rsp_env.data_len = 3;
+        }
+        send_zcl_response(header, &rsp_env, app_key, ieee_be);
+        return EZB_ZCL_STATUS_SUCCESS;
+    }
 
     if (req_env.counter <= last_counter) {
         /* Check for exact duplicate in cache */

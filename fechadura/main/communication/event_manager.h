@@ -28,6 +28,8 @@ void smart_entry_event_adopt_session(
  * @brief Check if an event session is currently active.
  */
 bool smart_entry_event_is_session_active(void);
+bool smart_entry_event_matches_session(
+    const uint8_t session[SMART_ENTRY_SESSION_CHALLENGE_LEN]);
 
 /**
  * @brief Send a Type 1 (Status) event to coordinator.
