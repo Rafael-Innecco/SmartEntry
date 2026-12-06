@@ -182,7 +182,7 @@
 
 Desenvolvido na disciplina de Laboratório de Sistemas Embarcados, o SmartEntry é uma fechadura eletrônica que permite a entrada por senhas temporárias (TOTP, \textit{Time-based One-Time Password}) digitadas em um teclado físico. A administração fica a cargo de um painel web, pelo qual é possível cadastrar usuários, consultar os acessos e comandar a trava.
 
-O ESP32-H2 instalado na porta lê o teclado, valida os códigos TOTP e aciona o servomotor, enquanto o Raspberry Pi 3B+ hospeda o painel administrativo, mantém o histórico e coordena a rede ZigBee. Os comandos, as respostas e os eventos trafegam no cluster privado SmartEntry, cujo protocolo usa HMAC para autenticar as mensagens e combina contadores, sessões ou desafios de acordo com a operação.
+O ESP32-H2 instalado na porta lê o teclado, valida os códigos TOTP e aciona o servomotor, enquanto o Raspberry Pi 3B+ hospeda o painel administrativo, mantém o histórico e coordena a rede ZigBee. Os comandos, as respostas e os eventos trafegam em um cluster privado SmartEntry, cujo protocolo usa HMAC para autenticar as mensagens e combina contadores, sessões ou desafios de acordo com a operação.
 
 O documento está organizado da seguinte forma: o Capítulo \ref{cap:requisitos} apresenta os requisitos previstos e o que foi efetivamente realizado; o Capítulo \ref{cap:projeto} descreve a metodologia e a arquitetura; o Capítulo \ref{cap:implementacao} detalha a implementação do \textit{hardware} e do \textit{software}; o Capítulo \ref{cap:protocolos} descreve os protocolos de comunicação; o Capítulo \ref{cap:interface} mostra as interfaces com o usuário; o Capítulo \ref{cap:testes} reúne os testes e resultados; o Capítulo \ref{cap:problemas} discute os problemas enfrentados e as lições aprendidas; o Capítulo \ref{cap:gestao} trata de cronograma e custos; e o Capítulo \ref{cap:avaliacao} traz as avaliações do grupo e individuais.
 
@@ -191,7 +191,7 @@ O documento está organizado da seguinte forma: o Capítulo \ref{cap:requisitos}
 \label{cap:requisitos}
 % ----------------------------------------------------------
 
-Os requisitos abaixo foram definidos na especificação inicial do projeto. Ao final de cada lista, a Tabela \ref{tab:req-status} indica a situação de cada requisito na versão final.
+Os requisitos abaixo foram definidos na especificação inicial do projeto. A Tabela \ref{tab:req-status} indica a situação de cada requisito na versão final.
 
 \section{Requisitos Funcionais}
 
@@ -219,7 +219,7 @@ Os requisitos abaixo foram definidos na especificação inicial do projeto. Ao f
 
 \section{Requisitos previstos e realizados}
 
-A Tabela \ref{tab:req-status} compara os requisitos previstos com o que foi entregue. ``Realizado'' indica que o requisito foi implementado e verificado; ``Parcial'' indica que parte do comportamento foi implementada ou que a verificação ficou incompleta; ``Não realizado'' indica que o requisito não foi implementado na versão final.
+A Tabela \ref{tab:req-status} compara os requisitos previstos com o que foi entregue. ``Atingido'' indica que o requisito foi implementado e verificado; ``Parcial'' indica que parte do comportamento foi implementada ou que a verificação ficou incompleta; ``Não atingido'' indica que o requisito não foi implementado na versão final.
 
 \begin{table}[H]
     \centering
@@ -230,23 +230,23 @@ A Tabela \ref{tab:req-status} compara os requisitos previstos com o que foi entr
         \hline
         \textbf{Req.} & \textbf{Situação} & \textbf{O que foi entregue} \\
         \hline
-        RF1 & Realizado & Servomotor acionado por PWM (MCPWM) trava e destrava o mecanismo; o estado inicial após o boot é travado. \\
+        RF1 & Atingido & Servomotor acionado por PWM (MCPWM) trava e destrava o mecanismo; o estado inicial após o boot é travado. \\
         \hline
-        RF2 & Realizado & O destravamento remoto foi validado em bancada. O travamento remoto foi acrescentado depois e coberto por testes no Pi. \\
+        RF2 & Atingido & Validado em bancada. Também acrescentou-se a funcionalidade de travamento remoto. \\
         \hline
-        RF3 & Realizado & Código de 6 dígitos digitado no teclado matricial, validado com HMAC-SHA1 e tolerância de $\pm$1 período de 30 s. O código é comparado com todos os usuários cadastrados. Validado no teste de ponta a ponta. \\
+        RF3 & Atingido & Código de 6 dígitos digitado no teclado matricial, validado com HMAC-SHA1 e tolerância de $\pm$1 período de 30 s. O código é comparado com todos os usuários cadastrados. Validado no teste de ponta a ponta. \\
         \hline
-        RF4 & Realizado & Cadastro (com QR code para o aplicativo autenticador), renomeação e remoção pelo painel, com sincronização da lista com a fechadura. Validado em bancada e no teste de ponta a ponta. \\
+        RF4 & Atingido & Cadastro (com QR code para o aplicativo autenticador), renomeação e remoção pelo painel, com sincronização da lista com a fechadura. Validado em bancada e no teste de ponta a ponta. \\
         \hline
-        RF5 & Realizado & Dez posições de usuário (0 a 9), com recusa de cadastro em posição ocupada. \\
+        RF5 & Atingido & Dez posições de usuário (0 a 9), com recusa de cadastro em posição ocupada. \\
         \hline
         RF6 & Parcial & O buzzer sinaliza ações locais e distingue o TOTP aceito do rejeitado. O firmware não informa níveis de bateria pelo buzzer. \\
         \hline
         RF7 & Parcial & O firmware aciona a trava após cerca de 10 s destravada. Como o protótipo não tem sensor de porta, a ação independe da posição da folha. \\
         \hline
-        RF8 & Realizado & O estado reportado acompanha o comando do servo. A fechadura envia eventos quando a sessão ZigBee está ativa, e o Pi consulta o estado até uma vez por segundo enquanto o painel está visível. \\
+        RF8 & Atingido & O estado reportado acompanha o comando do servo. A fechadura envia eventos quando a sessão ZigBee está ativa, e o Pi consulta o estado até uma vez por segundo enquanto o painel está visível. \\
         \hline
-        RF9 & Não realizado & RFID era opcional e ficou fora do escopo final; o protocolo já reserva o método e a marcação de RFID. \\
+        RF9 & Não atingido & Requisito definido como opcional e ficou fora do escopo final. \\
         \hline
         RNF1 & Parcial & Com a fechadura acordada, pedido e resposta de destravamento apareceram no mesmo segundo do registro. Falta medir o tempo de resposta com despertar e retorno à rede. \\
         \hline
@@ -305,7 +305,7 @@ O módulo da fechadura é responsável pela interação com o usuário no moment
 	\end{center}
 \end{figure}
 
-A arquitetura de \textit{hardware} é centrada no ESP32-H2, escolhido pelo rádio IEEE 802.15.4 integrado e pelos modos de baixo consumo \cite{esp32h2}. O firmware atual recebe entradas do teclado e do botão interno e comanda o servomotor e o buzzer. A leitura de RFID ficou na concepção inicial. A alimentação e as conexões estão descritas na Seção \ref{sec:hw-fechadura}.
+A arquitetura de \textit{hardware} é centrada no ESP32-H2, escolhido pelo rádio IEEE 802.15.4 integrado e pelos modos de baixo consumo \cite{esp32h2}. O firmware atual recebe entradas do teclado e do botão interno e comanda o servomotor e o buzzer. A leitura de cartões RFID foi removida durante o desenvolvimento do projeto. A alimentação e as conexões estão descritas na Seção \ref{sec:hw-fechadura}.
 
 \begin{figure}[H]
 	\caption{\label{fig:arq_software_fechadura} Arquitetura de \textit{software} da fechadura}
