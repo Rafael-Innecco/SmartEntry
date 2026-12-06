@@ -184,8 +184,6 @@ Desenvolvido na disciplina de Laboratório de Sistemas Embarcados, o SmartEntry 
 
 O ESP32-H2 instalado na porta lê o teclado, valida os códigos TOTP e aciona o servomotor, enquanto o Raspberry Pi 3B+ hospeda o painel administrativo, mantém o histórico e coordena a rede ZigBee. Os comandos, as respostas e os eventos trafegam no cluster privado SmartEntry, cujo protocolo usa HMAC para autenticar as mensagens e combina contadores, sessões ou desafios de acordo com a operação.
 
-O relatório descreve o código revisado em 4 de dezembro de 2026, que inclui consulta de estado sob demanda, travamento remoto e travamento automático por tempo. Como os ensaios de bancada foram realizados em versões anteriores, os resultados trazem as datas e as condições de cada execução.
-
 O documento está organizado da seguinte forma: o Capítulo \ref{cap:requisitos} apresenta os requisitos previstos e o que foi efetivamente realizado; o Capítulo \ref{cap:projeto} descreve a metodologia e a arquitetura; o Capítulo \ref{cap:implementacao} detalha a implementação do \textit{hardware} e do \textit{software}; o Capítulo \ref{cap:protocolos} descreve os protocolos de comunicação; o Capítulo \ref{cap:interface} mostra as interfaces com o usuário; o Capítulo \ref{cap:testes} reúne os testes e resultados; o Capítulo \ref{cap:problemas} discute os problemas enfrentados e as lições aprendidas; o Capítulo \ref{cap:gestao} trata de cronograma e custos; e o Capítulo \ref{cap:avaliacao} traz as avaliações do grupo e individuais.
 
 % ----------------------------------------------------------
