@@ -362,16 +362,16 @@ A Figura \ref{fig:state_machine_auth} contém a máquina de estados concebida pa
 
 Na implementação atual, a fechadura compara cada sequência de seis dígitos com os códigos TOTP esperados e destrava a porta quando encontra uma correspondência. O usuário pode acionar a trava pela tecla \texttt{\#} ou alternar seu estado pelo botão interno, enquanto as demais teclas não numéricas apenas limpam a digitação. Pelo painel, tanto o travamento quanto o destravamento exigem uma sessão web válida e um pedido ZigBee autenticado.
 
-\subsection{Comunicação}
-
-\begin{figure}[H]
-	\caption{\label{fig:state_machine_comm} Máquina de estados da comunicação entre a fechadura e o módulo Wi-Fi (concepção)}
-	\begin{center}
-	    \includegraphics[scale=0.4]{images/maquina_de_estados_comunicacao.png}
-	\end{center}
-\end{figure}
-
-A Figura \ref{fig:state_machine_comm} apresenta o fluxo concebido para a comunicação ZigBee. Na implementação atual, o ESP32-H2 solicita a hora ao coordenador, recebe comandos e envia eventos de estado e acesso. A ponte usa \texttt{listSlots} para reconciliar a lista de usuários na inicialização, na reconexão e quando o administrador solicita a sincronização. Enquanto há uma aba autenticada e visível, o Pi usa \texttt{readStatus} para consultar a trava até uma vez por segundo, sem reabrir a sessão de eventos nem gravar o contador na NVS a cada leitura. O Capítulo \ref{cap:protocolos} descreve as duas operações.
+% \subsection{Comunicação}
+%
+% \begin{figure}[H]
+% 	\caption{\label{fig:state_machine_comm} Máquina de estados da comunicação entre a fechadura e o módulo Wi-Fi (concepção)}
+% 	\begin{center}
+% 	    \includegraphics[scale=0.4]{images/maquina_de_estados_comunicacao.png}
+% 	\end{center}
+% \end{figure}
+%
+% A Figura \ref{fig:state_machine_comm} apresenta o fluxo concebido para a comunicação ZigBee. Na implementação atual, o ESP32-H2 solicita a hora ao coordenador, recebe comandos e envia eventos de estado e acesso. A ponte usa \texttt{listSlots} para reconciliar a lista de usuários na inicialização, na reconexão e quando o administrador solicita a sincronização. Enquanto há uma aba autenticada e visível, o Pi usa \texttt{readStatus} para consultar a trava até uma vez por segundo, sem reabrir a sessão de eventos nem gravar o contador na NVS a cada leitura. O Capítulo \ref{cap:protocolos} descreve as duas operações.
 
 % ----------------------------------------------------------
 \chapter{Implementação}
@@ -381,17 +381,17 @@ A Figura \ref{fig:state_machine_comm} apresenta o fluxo concebido para a comunic
 \section{\textit{Hardware} da fechadura}
 \label{sec:hw-fechadura}
 
-A fechadura foi montada sobre a placa de desenvolvimento ESP32-H2-DevKitM-1 (Figura \ref{fig:pinout-h2}). A Tabela \ref{tab:pinos} resume a pinagem definida pelo firmware atual.
+A fechadura foi montada sobre a placa de desenvolvimento ESP32-H2 Super Mini (Figura \ref{fig:pinout-h2}). A Tabela \ref{tab:pinos} resume a pinagem definida pelo firmware atual.
 
 \begin{figure}[H]
 	\caption{\label{fig:pinout-h2} Pinagem da placa ESP32-H2-DevKitM-1}
 	\begin{center}
-	    \includegraphics[width=0.85\linewidth]{images/esp32-h2-devkitm-1-v1.2_pinlayout_20230303.png}
+	    \includegraphics[width=0.85\linewidth]{images/esp32-h2-devkitm-1-v1.2_pinlayout_20230303.jpeg}
 	\end{center}
 	\legend{Fonte: Espressif \cite{esp32h2}.}
 \end{figure}
 
-\begin{table}[H]
+\begin{table}
     \centering
     \caption{Ligação dos periféricos à ESP32-H2}
     \label{tab:pinos}
@@ -414,11 +414,14 @@ A fechadura foi montada sobre a placa de desenvolvimento ESP32-H2-DevKitM-1 (Fig
     \end{tabular}
 \end{table}
 
-\textbf{Atuador.} A concepção inicial previa um atuador acionado por relé. Como o relé disponível exigia 5~V na entrada de controle e a ESP32-H2 fornece 3,3~V, o atuador foi substituído por um servomotor SG90. O MCPWM gera um sinal de 50~Hz, com pulsos na faixa de 500 a 2400~$\mu$s. O ângulo de $0^\circ$ corresponde à trava aberta e o de $90^\circ$, à fechada. Um \textit{mutex} protege o acesso ao servo quando as tarefas recebem ações locais ou pelo rádio.
+O atuador escolhido para a fechadura na versão final do projeto é um servomotor SG90, o que diverge da intenção original de utilizar um relé para esse propósito. A mudança foi feita para facilitar a alimentação da fechadura, tendo em vista que uma única bateria de 3.7 V (convertidos para 5V) serve como fonte de energia.
+Para controlar esse componente, foi necessário utilizar um gerador de ondas PWM, sendo que quando o motor está em um ângulo de $0^\circ$ a fechadura está aberta e quando o ângulo é de $90^\circ$ a fechadura está fechada.
 
+
+%% Atualizar
 \textbf{Alimentação.} A Figura \ref{fig:alimentacao} mostra o projeto de alimentação: quatro pilhas AA ($\approx$6~V) alimentam um conversor \textit{step-down} de 5~V, que alimenta diretamente o servo e a placa; o regulador da placa fornece 3,3~V aos demais periféricos. Todos os componentes compartilham o terra.
 
-\begin{figure}[H]
+\begin{figure}
 	\caption{\label{fig:alimentacao} Diagrama de alimentação na concepção inicial}
 	\begin{center}
 	    \includegraphics[width=0.8\linewidth]{images/diagrama_alimentacao_fechadura.png}
@@ -428,9 +431,9 @@ A fechadura foi montada sobre a placa de desenvolvimento ESP32-H2-DevKitM-1 (Fig
 \section{\textit{Firmware} da fechadura}
 \label{sec:fw-fechadura}
 
-O \textit{firmware} foi escrito em C sobre o ESP-IDF e o FreeRTOS. A Tabela \ref{tab:tarefas} lista as tarefas em execução e a Tabela \ref{tab:modulos-fw} resume os módulos do código.
+O \textit{firmware} foi escrito em C sobre o ESP-IDF e o FreeRTOS. Exemplos fonrecidos pela Espressif foram utilizados para formar a base do código, incluindo a estrutura geral e a inicialização da comunicação por ZigBee. A Tabela \ref{tab:tarefas} lista as tarefas em execução e a Tabela \ref{tab:modulos-fw} resume os módulos do código.
 
-\begin{table}[H]
+\begin{table}
     \centering
     \caption{Tarefas do FreeRTOS na fechadura}
     \label{tab:tarefas}
@@ -451,7 +454,7 @@ O \textit{firmware} foi escrito em C sobre o ESP-IDF e o FreeRTOS. A Tabela \ref
     \end{tabular}
 \end{table}
 
-\begin{table}[H]
+\begin{table}
     \centering
     \small
     \caption{Módulos do \textit{firmware}}
@@ -489,19 +492,23 @@ O \textit{firmware} foi escrito em C sobre o ESP-IDF e o FreeRTOS. A Tabela \ref
     \end{tabular}
 \end{table}
 
-\textbf{Inicialização.} No boot, a fechadura inicializa o teclado, o buzzer e o servo em posição travada. Em seguida abre o banco na NVS e cria as tarefas. Com a NVS vazia, a criação do contador pode devolver o erro original de chave ausente, o que interrompe o boot antes de iniciar a comunicação. Quando a inicialização prossegue, a tarefa ZigBee confere o HMAC de um vetor de referência antes de carregar a pilha.
+Após a inicialização, que consiste na criação do banco da memória e inicialização das tarefas, a tarefa principal entra em um \textit{loop} onde a principal atividade é a conferência das teclas do teclado. 
+Uma vez que o número adequado de dígitos foi atingido, a rotina de conferência do TOTP é acionada, de acordo com a RFC 6238.
+O algoritmo de hash aplicado é o HMAC-SHA1, sobre o número de períodos de 20s sobre a época Unix, com cada usuário possuíndo um segredo de 32 bytes gerado no momento do cadastro.
+Para melhorar a experiência de usuário, e evitar que deslizes pequenos do relógio impeçam a entrada de usuários legítimos, são aceitos tanto os códigos atuais de cada usuário quanto os códigos anterior e próximo.
+Após a validação, é utilizada uma fila de eventos (tanto acessos permitidos quanto negados) para que possam ser enviados ao módulo Wi-Fi caso uma sessão esteja ativa.
 
-\textbf{Validação do TOTP.} O TOTP segue a RFC 6238: HMAC-SHA1 sobre o número de períodos de 30 s desde a época Unix, truncado em 6 dígitos. Cada usuário tem um segredo de 32 bytes gerado pelo Pi no cadastro. Como a ESP32-H2 não tem relógio de tempo real com bateria, a hora é obtida do coordenador pelo cluster ZigBee Time; a fechadura só aceita a hora se o coordenador a declarar confiável (Seção \ref{sec:hora}).
+Para a camada de persistência, a NVS armazena os usuários, a chave de aplicação provisionada e o contador do protocolo. O firmware grava o contador antes de executar comandos numerados, inclusive \texttt{listSlots}, para impedir que uma retransmissão repita o efeito (embora a resposta enviada seja repetida). A consulta \texttt{readStatus} usa um desafio novo a cada pedido e dispensa essa gravação, pois ocorre com frequência significativamente maior que os outros comandos.
 
-\textbf{Persistência.} A NVS armazena os usuários, a chave de aplicação provisionada e o contador do protocolo. O firmware grava o contador antes de executar comandos numerados, inclusive \texttt{listSlots}, para impedir que uma retransmissão repita o efeito. A consulta \texttt{readStatus} usa um desafio novo a cada pedido e dispensa essa gravação.
+Para o controle do estado da fechadura, é utilizado o último comando enviado como referência, tendo em vista que o protótipo não possui sensores capazes de realizar essa verificação. Além de ser utilizado para referência interna do \textit{firmware}, esse estado também é reportado para o 
+móudlo Wi-FI caso exista uma sessão ativa.
+Depois de aproximadamente 10 segundos com a porta destrancada, a tarefa principal envia um comando de fechamento, para evitar que um usuário esqueça a porta aberta.
 
-\textbf{Estado da trava.} A indicação de travada ou destravada vem do último comando aplicado ao servo, pois o protótipo não mede a posição da porta nem da trava. As funções \texttt{openDoor} e \texttt{closeDoor} atualizam esse valor e permitem reportá-lo ao Pi quando há uma sessão de eventos ativa. Depois de cerca de 10 s na posição destravada, a tarefa principal chama \texttt{closeDoor}, ainda que a fechadura continue recebendo consultas ZigBee.
+Para a configuração do rádio Zigbee, o código solicita o papel de dispositivo final com receptor ativo e limita a busca ao canal 13. A limitação do canal foi feita pois observou-se que a fechadura estava demorando demais para entrar na rede após acordar, e essa foi uma das medidas de mitigação adotadas.
 
-\textbf{Eventos de acesso.} Cada código de seis dígitos digitado gera um evento de acesso. Se o código coincidir com o de um usuário, o evento leva a posição desse usuário e o resultado ``sucesso''; caso contrário, leva posição desconhecida e o resultado ``falha''. Os eventos são colocados na fila da tarefa ZigBee, que é a única a acessar a pilha de rede, e só são enviados quando há uma sessão ativa com o Pi. O estado compartilhado entre as tarefas usa variáveis atômicas.
+Para entrada em sono profundo, são utilizados 200 \textit{ticks} do \textit{loop} principal, sendo que há um período de espera de 100 ms entre cada um deles. Com o tempo de processamento e troca de contexto entre tarefa, isso se traduz em uma demora de aproximadamente 20 segundos para que o equipamento entre em sono profundo.
+Nesse estado, apenas o uso de alguma das teclas do teclado ou o botão de abertura interna são capazes de acordar a fechadura, e o rádio está completamente desligado.
 
-\textbf{Configuração do rádio e energia.} O código solicita o papel de dispositivo final com receptor ativo e limita a busca ao canal 13. A configuração de compilação versionada ainda seleciona a biblioteca de coordenador ou roteador, ponto a conferir em uma compilação limpa.
-
-O prazo de sono profundo é de cerca de 20 s e recomeça sempre que a tarefa principal processa uma tecla, um acionamento do botão interno ou a indicação de um pedido ZigBee autenticado. A tarefa só inicia o repouso quando a trava está acionada, de modo que as consultas do painel podem adiar o sono sem adiar o travamento automático. No sono profundo, o rádio fica desligado até que o teclado ou o botão interno desperte a placa e ela retorne à rede.
 
 \section{\textit{Hardware} do módulo Wi-Fi}
 
