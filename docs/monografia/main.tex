@@ -792,36 +792,36 @@ A Figura \ref{fig:prototype-lock} mostra um protótipo intermediário, destacand
 
 \section{Interface web}
 
-Os protótipos de tela da Figura \ref{fig:mockups} já previam o travamento pelo painel e incluíam o gerenciamento de RFID, que ficou na concepção inicial.
+A Figura \ref{fig:web-controle-cadastro} apresenta o comando de travamento e o formulário de cadastro de usuários.
 
 \begin{figure}[H]
     \centering
-    \caption{Protótipos de tela da concepção da interface}
-    \label{fig:mockups}
+    \caption{Controle da porta e formulário de cadastro no painel}
+    \label{fig:web-controle-cadastro}
     \begin{subfigure}{0.48\linewidth}
-        \includegraphics[width=\linewidth]{images/admin_ctrl.png}
+        \includegraphics[width=\linewidth]{images/web_controle.png}
         \caption{Controle da porta}
     \end{subfigure}
     \hfill
     \begin{subfigure}{0.48\linewidth}
-        \includegraphics[width=\linewidth]{images/admin_adduser_step3.png}
-        \caption{Cadastro com QR code}
+        \includegraphics[width=\linewidth]{images/web_cadastro.png}
+        \caption{Formulário de cadastro}
     \end{subfigure}
 \end{figure}
 
-Após o login por HTTPS na rede local (Figura \ref{fig:web-https}), a página inicial mostra o estado da trava, a última sincronização dos usuários e os acessos recentes. O botão muda entre \textit{Destravar} e \textit{Travar} conforme o último estado recebido, e o painel consulta a fechadura enquanto a aba está visível. Se a placa deixar de responder, o último estado continua na tela com a indicação de que a fechadura está sem resposta. A Figura \ref{fig:web-painel} registra a interface de um ensaio anterior ao travamento remoto.
+Após o login por HTTPS (Figura \ref{fig:web-login}), a página inicial (Figura \ref{fig:web-painel}) mostra o estado da trava, a última sincronização dos usuários e os acessos recentes. O botão muda entre \textit{Destravar} e \textit{Travar} conforme o último estado recebido, e o painel consulta a fechadura enquanto a aba está visível. Se a placa deixar de responder, o último estado continua na tela com a indicação de que a fechadura está sem resposta.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.9\linewidth]{images/web_painel_https.png}
-    \caption{Painel acessado por HTTPS no Raspberry Pi, a partir de outro computador da rede}
-    \label{fig:web-https}
+    \includegraphics[width=0.6\linewidth]{images/web_login.png}
+    \caption{Tela de login do painel web}
+    \label{fig:web-login}
 \end{figure}
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.9\linewidth]{images/web_inicio.png}
-    \caption{Registro de uma versão anterior da página inicial do painel}
+    \caption{Página inicial do painel com a porta travada}
     \label{fig:web-painel}
 \end{figure}
 
@@ -842,12 +842,12 @@ A página de usuários (Figura \ref{fig:web-usuarios}) permite cadastrar, renome
     \legend{O QR code e a chave em texto foram ocultados na figura, pois contêm o segredo TOTP do usuário.}
 \end{figure}
 
-A página de acessos (Figura \ref{fig:web-acessos}) mostra os últimos 200 registros, do mais recente ao mais antigo, com horário, usuário, método de entrada e resultado. Ela reúne os destravamentos pelo painel e as tentativas pelo teclado e atualiza a lista quando chega um novo evento. As capturas retratam a interface durante os ensaios.
+A página de acessos (Figura \ref{fig:web-acessos}) mostra os últimos 200 registros, do mais recente ao mais antigo, com horário, usuário, método de entrada e resultado. Ela reúne os destravamentos pelo painel e as tentativas pelo teclado e atualiza a lista quando chega um novo evento.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.9\linewidth]{images/web_acessos.png}
-    \caption{Registro da página de histórico de acessos durante os ensaios}
+    \caption{Histórico de acessos com registros de demonstração}
     \label{fig:web-acessos}
 \end{figure}
 
