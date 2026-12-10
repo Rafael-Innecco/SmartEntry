@@ -1210,7 +1210,6 @@ A Tabela \ref{tab:participacao} resume as principais contribuições de cada int
     \end{tabular}
 \end{table}
 
-
 \section{Avaliações individuais}
 
 \subsection*{Gabriel Corteletti Prezotti Palassi}
@@ -1231,7 +1230,18 @@ Na minha autoavaliação, atribuo nota 9,7 à minha participação. Considero qu
 \pendente{avaliação individual sobre o projeto e a própria participação.}
 
 \subsection*{Rafael de Almeida Innecco}
-\pendente{avaliação individual sobre o projeto e a própria participação.}
+
+Acredito que o projeto foi capaz de atender a maior parte dos objetivos proposto, apesar de dificuldades enfrentadas na comunicação entre os módulos e gerenciamento de energia, assim sendo bem-sucedido.
+Do ponto de vista de pontos fortes, a meu ver a responsividade do protótipo se destaca, assim como sua facilidade de uso, em especial a integração da identificação por TOTP com aplicativos já amplamente disponíveis.
+
+Por outro lado, enxergo o gerenciamento de energia como o principal ponto a ser melhorado.
+Em especial, o uso do modo de \textit{deep sleep} levou a ocasiões onde a fechadura demora mais do que o esperado para entrar na rede, mesmo com medidas de mitigação como reduzir o número de canais buscados durante a inicialização da \textit{stack} ZigBee.
+Para enfrentar esse problema, uma possibilidade seria o uso do modo de \textit{light sleep}, que possui melhor suporte para a comunicação a rádio, embora o grupo não tenha obtido resultados satisfatórios com essa abordagem.
+
+Finalmente, acredito que fui capaz de contribuir adequadamente com o desenvolvimento do projeto, sendo que vejo minha principal participação como a implementação da comunicação do lado da fechadura.
+Além do desenvolvimento direto de funcionalidades, também pude contribuir com depuração e refinamento em diversos pontos do projeto, como o gerenciamento do estado da fechadura.
+Dessa forma, acredito que uma nota numérica coerente com minha participação seria 9,5 de um total de 10.
+
 
 % ----------------------------------------------------------
 \chapter*[Conclusão]{Conclusão}
