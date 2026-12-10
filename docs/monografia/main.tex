@@ -431,7 +431,7 @@ Para controlar esse componente, foi necessário utilizar um gerador de ondas PWM
 \section{\textit{Firmware} da fechadura}
 \label{sec:fw-fechadura}
 
-O \textit{firmware} foi escrito em C sobre o ESP-IDF e o FreeRTOS. Exemplos fonrecidos pela Espressif foram utilizados para formar a base do código, incluindo a estrutura geral e a inicialização da comunicação por ZigBee. A Tabela \ref{tab:tarefas} lista as tarefas em execução e a Tabela \ref{tab:modulos-fw} resume os módulos do código.
+O \textit{firmware} foi escrito em C sobre o ESP-IDF e o FreeRTOS. Exemplos fornecidos pela Espressif foram utilizados para formar a base do código, incluindo a estrutura geral e a inicialização da comunicação por ZigBee. A Tabela \ref{tab:tarefas} lista as tarefas em execução e a Tabela \ref{tab:modulos-fw} resume os módulos do código.
 
 \begin{table}
     \centering
@@ -494,14 +494,14 @@ O \textit{firmware} foi escrito em C sobre o ESP-IDF e o FreeRTOS. Exemplos fonr
 
 Após a inicialização, que consiste na criação do banco da memória e inicialização das tarefas, a tarefa principal entra em um \textit{loop} onde a principal atividade é a conferência das teclas do teclado. 
 Uma vez que o número adequado de dígitos foi atingido, a rotina de conferência do TOTP é acionada, de acordo com a RFC 6238.
-O algoritmo de hash aplicado é o HMAC-SHA1, sobre o número de períodos de 20s sobre a época Unix, com cada usuário possuíndo um segredo de 32 bytes gerado no momento do cadastro.
+O algoritmo de hash aplicado é o HMAC-SHA1, sobre o número de períodos de 30 s desde a época Unix, com cada usuário possuindo um segredo de 32 bytes gerado no momento do cadastro.
 Para melhorar a experiência de usuário, e evitar que deslizes pequenos do relógio impeçam a entrada de usuários legítimos, são aceitos tanto os códigos atuais de cada usuário quanto os códigos anterior e próximo.
 Após a validação, é utilizada uma fila de eventos (tanto acessos permitidos quanto negados) para que possam ser enviados ao módulo Wi-Fi caso uma sessão esteja ativa.
 
 Para a camada de persistência, a NVS armazena os usuários, a chave de aplicação provisionada e o contador do protocolo. O firmware grava o contador antes de executar comandos numerados, inclusive \texttt{listSlots}, para impedir que uma retransmissão repita o efeito (embora a resposta enviada seja repetida). A consulta \texttt{readStatus} usa um desafio novo a cada pedido e dispensa essa gravação, pois ocorre com frequência significativamente maior que os outros comandos.
 
 Para o controle do estado da fechadura, é utilizado o último comando enviado como referência, tendo em vista que o protótipo não possui sensores capazes de realizar essa verificação. Além de ser utilizado para referência interna do \textit{firmware}, esse estado também é reportado para o 
-móudlo Wi-FI caso exista uma sessão ativa.
+módulo Wi-Fi caso exista uma sessão ativa.
 Depois de aproximadamente 10 segundos com a porta destrancada, a tarefa principal envia um comando de fechamento, para evitar que um usuário esqueça a porta aberta.
 
 Para a configuração do rádio Zigbee, o código solicita o papel de dispositivo final com receptor ativo e limita a busca ao canal 13. A limitação do canal foi feita pois observou-se que a fechadura estava demorando demais para entrar na rede após acordar, e essa foi uma das medidas de mitigação adotadas.
@@ -1222,7 +1222,11 @@ Implementei retentativas de mensagens ZigBee entre o painel e a fechadura, permi
 Na minha autoavaliação, atribuo nota 9,7 à minha participação. Considero que os objetivos do projeto foram atingidos de forma suficiente e em prazo aceitável. O protótipo demonstrou o fluxo completo, do cadastro pelo painel à abertura da porta com o código temporário digitado no teclado.
 
 \subsection*{Gustavo Scardino}
-\pendente{avaliação individual sobre o projeto e a própria participação.}
+Fiquei responsável pelo módulo Wi-Fi. Estruturei o monorepositório do Raspberry Pi e desenvolvi o banco de dados, a ponte ZigBee com o simulador da fechadura, a API interna e a interface web. Também implementei o coordenador ZigBee no Pi e o transporte autenticado do protocolo.
+
+Na integração, conduzi os testes em bancada com a equipe da fechadura e ajudei a corrigir os erros que impediam a comunicação, como o cálculo do HMAC e a configuração que impedia o pareamento. Também contribuí para a implantação no Raspberry Pi e para a documentação do projeto.
+
+Na minha autoavaliação, atribuo nota 9,7 à minha participação. Considero que os objetivos do projeto foram atingidos, com o painel web e a fechadura se comunicando por um canal ZigBee autenticado. Como ponto a melhorar, a integração com o hardware real poderia ter começado mais cedo, o que deixaria mais tempo para os testes finais.
 
 \subsection*{João Pedro Selva Bernardino}
 \pendente{avaliação individual sobre o projeto e a própria participação.}
