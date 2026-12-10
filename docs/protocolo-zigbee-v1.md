@@ -60,4 +60,4 @@ O código do ESP ainda tem pendências para uso real.
 - O `sdkconfig` seleciona a biblioteca de coordenador ou roteador. A configuração precisa corresponder ao papel de dispositivo final. [Configuração ESP-IDF](../fechadura/sdkconfig)
 - O servidor ecoa o prazo sem validá-lo. O firmware ainda contém uma chave de aplicação de teste, usuários de teste e logs de códigos TOTP. [Servidor Zigbee](../fechadura/main/communication/data_stream_server.c) · [Armazenamento da chave](../fechadura/main/communication/storage.c)
 
-A validação em bancada deve cobrir o boot, o pareamento, o travamento automático e remoto, a entrega de eventos após o despertar e o efeito das consultas de estado na autonomia.
+O travamento remoto pelo painel foi validado em bancada. A validação também deve cobrir o boot, o pareamento, o travamento automático, a entrega de eventos após o despertar e o efeito das consultas de estado na autonomia.

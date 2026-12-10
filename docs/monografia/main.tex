@@ -232,7 +232,7 @@ A Tabela \ref{tab:req-status} compara os requisitos previstos com o que foi entr
         \hline
         RF1 & Atingido & Servomotor acionado por PWM (MCPWM) trava e destrava o mecanismo; o estado inicial após o boot é travado. \\
         \hline
-        RF2 & Atingido & Validado em bancada. Também acrescentou-se a funcionalidade de travamento remoto. \\
+        RF2 & Atingido & Destravamento e travamento remotos pelo painel validados em bancada. \\
         \hline
         RF3 & Atingido & Código de 6 dígitos digitado no teclado matricial, validado com HMAC-SHA1 e tolerância de $\pm$1 período de 30 s. O código é comparado com todos os usuários cadastrados. Validado no teste de ponta a ponta. \\
         \hline
@@ -343,7 +343,7 @@ Um Raspberry Pi 3B+ foi escolhido como base do módulo Wi-Fi por já estar dispo
 	\end{center}
 \end{figure}
 
-A Figura \ref{fig:arq_software_wifi} mostra a organização de \textit{software} prevista no início do projeto. Na implementação, as funções foram divididas em dois processos: a aplicação web (Next.js) e um serviço Node.js, chamado de {ponte ZigBee, responsável por todas as operações com a fechadura. O servidor Caddy recebe as conexões HTTPS e as encaminha à aplicação web, que conversa com a ponte por HTTP interno. A ponte mantém no SQLite uma réplica da lista de usuários, o último estado da fechadura, o histórico de acessos e o contador do protocolo. A arquitetura final está detalhada na Seção \ref{sec:sw-pi}.
+A Figura \ref{fig:arq_software_wifi} mostra a organização de \textit{software} prevista no início do projeto. Na implementação, as funções foram divididas em dois processos: a aplicação web (Next.js) e um serviço Node.js, chamado de ponte ZigBee, responsável por todas as operações com a fechadura. O servidor Caddy recebe as conexões HTTPS e as encaminha à aplicação web, que conversa com a ponte por HTTP interno. A ponte mantém no SQLite uma réplica da lista de usuários, o último estado da fechadura, o histórico de acessos e o contador do protocolo. A arquitetura final está detalhada na Seção \ref{sec:sw-pi}.
 
 \section{Máquinas de estado}
 
@@ -917,6 +917,8 @@ A integração física entre o Pi e a fechadura foi feita em bancada, com a pont
 	\hline
 	T9 & Envio de eventos & Fechadura reportou com sucesso os eventos de abertura e fechamento, sendo estes exibidos de forma responsiva na interface web \\
         \hline
+        T10 & Travamento remoto pelo painel & O comando de travamento acionou a trava do protótipo em bancada \\
+        \hline
     \end{tabular}
 \end{table}
 
@@ -1197,7 +1199,7 @@ A Tabela \ref{tab:participacao} resume as principais contribuições de cada int
         \hline
         \textbf{Integrante} & \textbf{Contribuições} \\
         \hline
-        Gabriel Corteletti Prezotti Palassi & Preparação e validação da implantação no Raspberry Pi; correção do cadastro e da sincronização de posições no protocolo; envio das tentativas pelo teclado e do estado local da porta ao Pi; documentação final. \\
+        Gabriel Corteletti Prezotti Palassi & Apoio à implementação do painel web, incluindo ajustes no cadastro, na exibição do estado da fechadura e no histórico de acessos. Implementação de retentativas de mensagens ZigBee entre o painel e a fechadura. Participação na implantação no Raspberry Pi, na integração do protótipo e na documentação do projeto. \\
         \hline
         Gustavo Scardino & Monorepositório do módulo Wi-Fi: banco de dados, contratos, ponte ZigBee com simulador, API e interface web; coordenador ZigBee no Raspberry Pi e transporte autenticado do protocolo v1; documentação de desenvolvimento; integração por rádio em bancada, com correções no coordenador e no \textit{firmware}. \\
         \hline
@@ -1213,7 +1215,11 @@ A Tabela \ref{tab:participacao} resume as principais contribuições de cada int
 \section{Avaliações individuais}
 
 \subsection*{Gabriel Corteletti Prezotti Palassi}
-\pendente{avaliação individual sobre o projeto e a própria participação.}
+Ajudei na implementação do painel web e na implantação do sistema no Raspberry Pi. No painel, participei dos ajustes no cadastro de usuários, na exibição do estado da fechadura e no histórico de acessos.
+
+Implementei retentativas de mensagens ZigBee entre o painel e a fechadura, permitindo que a ponte reenvie um comando quando a resposta não chega na primeira tentativa. Também contribuí para a integração do protótipo, para a documentação da implantação e para a atualização das capturas do painel na monografia.
+
+Na minha autoavaliação, atribuo nota 9,7 à minha participação. Considero que os objetivos do projeto foram atingidos de forma suficiente e em prazo aceitável. O protótipo demonstrou o fluxo completo, do cadastro pelo painel à abertura da porta com o código temporário digitado no teclado.
 
 \subsection*{Gustavo Scardino}
 \pendente{avaliação individual sobre o projeto e a própria participação.}
@@ -1229,9 +1235,9 @@ A Tabela \ref{tab:participacao} resume as principais contribuições de cada int
 \addcontentsline{toc}{chapter}{Conclusão}
 % ----------------------------------------------------------
 
-O SmartEntry integrou a entrada por senhas temporárias ao gerenciamento remoto por ZigBee. Em bancada, a equipe demonstrou o cadastro pelo painel, a entrada pelo teclado e o destravamento remoto, além de observar que a fechadura rejeitou pedidos assinados com uma chave incorreta.
+O SmartEntry integrou a entrada por senhas temporárias ao gerenciamento remoto por ZigBee. Em bancada, a equipe demonstrou o cadastro pelo painel, a entrada pelo teclado e o controle remoto da trava nos dois sentidos, além de observar que a fechadura rejeitou pedidos assinados com uma chave incorreta.
 
-A revisão acrescentou o travamento pelo painel e por tempo, além de permitir consultas de estado sem uma gravação de contador a cada leitura. Como essas consultas prolongam o tempo em que o rádio fica ativo, a medição de autonomia precisa incluir períodos de uso do painel. A verificação do travamento em bancada e a validação dos prazos dos comandos no ESP também permanecem pendentes.
+A revisão acrescentou o travamento pelo painel e por tempo, além de permitir consultas de estado sem uma gravação de contador a cada leitura. Como essas consultas prolongam o tempo em que o rádio fica ativo, a medição de autonomia precisa incluir períodos de uso do painel. A validação dos prazos dos comandos no ESP permanece pendente.
 
 \bibliography{abntex2-modelo-references}
 
