@@ -345,22 +345,20 @@ Um Raspberry Pi 3B+ foi escolhido como base do módulo Wi-Fi por já estar dispo
 
 A Figura \ref{fig:arq_software_wifi} mostra a organização de \textit{software} prevista no início do projeto. Na implementação, as funções foram divididas em dois processos: a aplicação web (Next.js) e um serviço Node.js, chamado de ponte ZigBee, responsável por todas as operações com a fechadura. O servidor Caddy recebe as conexões HTTPS e as encaminha à aplicação web, que conversa com a ponte por HTTP interno. A ponte mantém no SQLite uma réplica da lista de usuários, o último estado da fechadura, o histórico de acessos e o contador do protocolo. A arquitetura final está detalhada na Seção \ref{sec:sw-pi}.
 
-\section{Máquinas de estado}
+\section{Máquina de estado da fechadura}
 
-Esta seção apresenta máquinas de estado de alto nível que descrevem o funcionamento dinâmico do sistema: o fluxo de autenticação na fechadura e a comunicação entre os módulos. Os diagramas se aproximam de máquinas de estado finitas, sem seguir todos os formalismos associados.
 
-\subsection{Autenticação}
+A Figura \ref{fig:lock_state_machine} contém a máquina de estados concebida para o fluxo de abertura e fechamento da fechadura. Uma interação não permitida em um determinado estado não tem efeito no sistema. O fluxo começa por uma interação do usuário: pela interface web, pelo botão interno ou pelo teclado. No acesso web, tanto o travamento quanto o destravamento exigem uma sessão web válida e um pedido ZigBee autenticado. O teclado 
 
 \begin{figure}[H]
-	\caption{\label{fig:state_machine_auth} Máquina de estados da autenticação de usuários (concepção)}
+	\caption{Máquina de estados das interações do usuário com a fechadura}
 	\begin{center}
-	    \includegraphics[scale=0.3]{images/maquina_de_estados_auth.png}
+	    \includegraphics[width=0.8\linewidth]{images/fechadura-fsm.pdf}
 	\end{center}
+    \label{fig:lock_state_machine}
 \end{figure}
 
-A Figura \ref{fig:state_machine_auth} contém a máquina de estados concebida para o fluxo de autenticação. O fluxo começa por uma interação do usuário: pela interface web, pelo botão interno, pelo teclado ou pelo leitor RFID. No acesso web, a senha administrativa é verificada antes do comando de abertura. Para o requisito de dois fatores, a concepção previa exigir a combinação de RFID e TOTP.
-
-Na implementação atual, a fechadura compara cada sequência de seis dígitos com os códigos TOTP esperados e destrava a porta quando encontra uma correspondência. O usuário pode acionar a trava pela tecla \texttt{\#} ou alternar seu estado pelo botão interno, enquanto as demais teclas não numéricas apenas limpam a digitação. Pelo painel, tanto o travamento quanto o destravamento exigem uma sessão web válida e um pedido ZigBee autenticado.
+Com relação ao teclado, a fechadura compara cada sequência de seis dígitos com os códigos TOTP esperados e destrava a porta quando encontra uma correspondência. O usuário pode acionar a trava pela tecla \texttt{\#} ou alternar seu estado pelo botão interno, enquanto as demais teclas não numéricas apenas limpam a digitação atual do código. 
 
 % \subsection{Comunicação}
 %
