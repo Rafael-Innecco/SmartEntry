@@ -1277,9 +1277,9 @@ Dessa forma, acredito que uma nota numérica coerente com minha participação s
 \addcontentsline{toc}{chapter}{Conclusão}
 % ----------------------------------------------------------
 
-O SmartEntry integrou a entrada por senhas temporárias ao gerenciamento remoto por ZigBee. Em bancada, a equipe demonstrou o cadastro pelo painel, a entrada pelo teclado e o controle remoto da trava nos dois sentidos, além de observar que a fechadura rejeitou pedidos assinados com uma chave incorreta.
+O SmartEntry atingiu os principais requisitos funcionais estabelecidos no início do projeto, sendo capaz de realizar as funções de entrada por código TOTP, fechamento por \textit{timer} e abertura e fechamento internos da porta. O sistema também conta com um painel de admnistrador com todas as funcionalidades necessárias para gerenciamento de usuários e controle remoto da fechadura. O sistema apresenta excelente tempo de resposta e funciona com os principais aplicativos autenticadores. 
 
-A revisão acrescentou o travamento pelo painel e por tempo, além de permitir consultas de estado sem uma gravação de contador a cada leitura. Como essas consultas prolongam o tempo em que o rádio fica ativo, a medição de autonomia precisa incluir períodos de uso do painel. A validação dos prazos dos comandos no ESP permanece pendente.
+Apesar disso, o sistema apresentou um consumo de energia acima do esperado, o que evidencia a importância de considerar também requisitos não funcionais desde a concepção do projeto, validando estes iterativamente conforme se implementam mais \textit{features}.
 
 \bibliography{abntex2-modelo-references}
 
