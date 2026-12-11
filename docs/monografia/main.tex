@@ -415,14 +415,12 @@ A fechadura foi montada sobre a placa de desenvolvimento ESP32-H2 Super Mini (Fi
 O atuador escolhido para a fechadura na versão final do projeto é um servomotor SG90, o que diverge da intenção original de utilizar um relé para esse propósito. A mudança foi feita para facilitar a alimentação da fechadura, tendo em vista que uma única bateria de 3.7 V (convertidos para 5V) serve como fonte de energia.
 Para controlar esse componente, foi necessário utilizar um gerador de ondas PWM, sendo que quando o motor está em um ângulo de $0^\circ$ a fechadura está aberta e quando o ângulo é de $90^\circ$ a fechadura está fechada.
 
-
-%% Atualizar
-\textbf{Alimentação.} A Figura \ref{fig:alimentacao} mostra o projeto de alimentação: quatro pilhas AA ($\approx$6~V) alimentam um conversor \textit{step-down} de 5~V, que alimenta diretamente o servo e a placa; o regulador da placa fornece 3,3~V aos demais periféricos. Todos os componentes compartilham o terra.
+\textbf{Alimentação.} A Figura \ref{fig:alimentacao} mostra o projeto de alimentação: uma bateria de 3.7V alimenta um conversor \textit{step-down} de 5~V, que alimenta diretamente o servo e a placa; o regulador da placa fornece 3,3~V aos demais periféricos, e também usa essa voltagem para o sinal de PWM de controle do servomotor. Todos os componentes compartilham o terra.
 
 \begin{figure}
-	\caption{\label{fig:alimentacao} Diagrama de alimentação na concepção inicial}
+	\caption{\label{fig:alimentacao} Diagrama de alimentação}
 	\begin{center}
-	    \includegraphics[width=0.8\linewidth]{images/diagrama_alimentacao_fechadura.png}
+	    \includegraphics[width=0.8\linewidth]{images/fechadura-power.pdf}
 	\end{center}
 \end{figure}
 
