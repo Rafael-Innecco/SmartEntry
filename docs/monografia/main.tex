@@ -1247,11 +1247,13 @@ Implementei retentativas de mensagens ZigBee entre o painel e a fechadura, permi
 Na minha autoavaliação, atribuo nota 9,7 à minha participação. Considero que os objetivos do projeto foram atingidos de forma suficiente e em prazo aceitável. O protótipo demonstrou o fluxo completo, do cadastro pelo painel à abertura da porta com o código temporário digitado no teclado.
 
 \subsection*{Gustavo Scardino}
-Fiquei responsável pelo módulo Wi-Fi. Estruturei o monorepositório do Raspberry Pi e desenvolvi o banco de dados, a ponte ZigBee com o simulador da fechadura, a API interna e a interface web. Também implementei o coordenador ZigBee no Pi e o transporte autenticado do protocolo.
+Acredito que o projeto atingiu seu objetivo central: a fechadura aceita códigos TOTP de aplicativos amplamente disponíveis e é administrada por um painel web local, por um canal ZigBee autenticado.
+Como pontos fortes, destaco a segurança da comunicação e o simulador da fechadura, que permitiu testar o painel antes de o hardware estar pronto.
 
-Na integração, conduzi os testes em bancada com a equipe da fechadura e ajudei a corrigir os erros que impediam a comunicação, como o cálculo do HMAC e a configuração que impedia o pareamento. Também contribuí para a implantação no Raspberry Pi e para a documentação do projeto.
+Por outro lado, vejo a integração tardia entre os módulos como o principal ponto a ser melhorado, pois vários problemas só apareceram nos testes em bancada e deixaram pouco tempo para medir requisitos como a autonomia.
 
-Na minha autoavaliação, atribuo nota 9,7 à minha participação. Considero que os objetivos do projeto foram atingidos, com o painel web e a fechadura se comunicando por um canal ZigBee autenticado. Como ponto a melhorar, a integração com o hardware real poderia ter começado mais cedo, o que deixaria mais tempo para os testes finais.
+Quanto à minha participação, fui responsável pelo módulo Wi-Fi: desenvolvi o banco de dados, a ponte ZigBee, a API, a interface web e o coordenador ZigBee com o transporte autenticado. Também conduzi os testes de integração em bancada com a equipe da fechadura.
+Dessa forma, atribuo nota 9,7 à minha participação, descontando alguns décimos por não ter antecipado a integração com o hardware real.
 
 \subsection*{João Pedro Selva Bernardino}
 Implementei a geração do código TOTP, o controle do servomotor, a persistência de usuários e a versão inicial do \textit{deep sleep} do sistema. Além disso, fui responsável pela montagem física do protótipo depois que as principais funcionalidades do sistema foram implementadas.
