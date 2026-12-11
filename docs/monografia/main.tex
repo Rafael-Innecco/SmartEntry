@@ -222,7 +222,7 @@ Os requisitos abaixo foram definidos na especificação inicial do projeto. A Ta
 
 A Tabela \ref{tab:req-status} compara os requisitos previstos com o que foi entregue. ``Atingido'' indica que o requisito foi implementado e verificado; ``Parcial'' indica que parte do comportamento foi implementada ou que a verificação ficou incompleta; ``Não atingido'' indica que o requisito não foi implementado na versão final.
 
-\begin{table}[H]
+\begin{table}[hbt]
     \centering
     \small
     \caption{Situação final dos requisitos}
@@ -279,7 +279,7 @@ Esta seção apresenta diferentes visões da arquitetura do sistema. As Figuras 
 
 \subsection{Arquitetura Global}
 
-\begin{figure}[H]
+\begin{figure}[hbt]
 	\caption{\label{fig:arq_global} Arquitetura global do sistema}
 	\begin{center}
 	    \includegraphics[scale=0.4]{images/arquitetura_global.png}
@@ -290,7 +290,7 @@ A arquitetura global do SmartEntry prevê dois módulos conectados pelo protocol
 
 \subsection{Arquitetura da Fechadura}
 
-\begin{figure}[H]
+\begin{figure}[hbt]
 	\caption{\label{fig:arq_geral_fechadura} Arquitetura geral da fechadura}
 	\begin{center}
 	    \includegraphics[scale=0.8]{images/arquitetura_fechadura_geral.png}
@@ -299,7 +299,7 @@ A arquitetura global do SmartEntry prevê dois módulos conectados pelo protocol
 
 O módulo da fechadura é responsável pela interação com o usuário no momento da abertura e pelo armazenamento dos dados de usuários e configurações. A Figura \ref{fig:arq_geral_fechadura} mostra a arquitetura de alto nível; as Figuras \ref{fig:arq_hardware_fechadura} e \ref{fig:arq_software_fechadura} mostram as arquiteturas de \textit{hardware} e \textit{software}.
 
-\begin{figure}[H]
+\begin{figure}[hbt]
 	\caption{\label{fig:arq_hardware_fechadura} Arquitetura de \textit{hardware} da fechadura}
 	\begin{center}
 	    \includegraphics[scale=0.8]{images/arquitetura_fechadura_hardware.png}
@@ -308,7 +308,7 @@ O módulo da fechadura é responsável pela interação com o usuário no moment
 
 A arquitetura de \textit{hardware} é centrada no ESP32-H2, escolhido pelo rádio IEEE 802.15.4 integrado e pelos modos de baixo consumo \cite{esp32h2}. O firmware atual recebe entradas do teclado e do botão interno e comanda o servomotor e o buzzer. A leitura de cartões RFID foi removida durante o desenvolvimento do projeto. A alimentação e as conexões estão descritas na Seção \ref{sec:hw-fechadura}.
 
-\begin{figure}[H]
+\begin{figure}[hbt]
 	\caption{\label{fig:arq_software_fechadura} Arquitetura de \textit{software} da fechadura}
 	\begin{center}
 	    \includegraphics[scale=0.8]{images/arquitetura_fechadura_software.png}
@@ -319,7 +319,7 @@ A arquitetura de \textit{software} da fechadura é baseada no sistema operaciona
 
 \subsection{Arquitetura do Módulo Wi-Fi}
 
-\begin{figure}[H]
+\begin{figure}[hbt]
 	\caption{\label{fig:arq_geral_wifi} Arquitetura de alto nível do módulo Wi-Fi (concepção inicial)}
 	\begin{center}
 	    \includegraphics[scale=0.5]{images/Arquitetura_geral_wifi.png}
@@ -328,7 +328,7 @@ A arquitetura de \textit{software} da fechadura é baseada no sistema operaciona
 
 O módulo Wi-Fi hospeda a interface web e faz a ligação com a fechadura. O acesso ao painel é feito pela rede local, sem depender de servidor externo. A Figura \ref{fig:arq_geral_wifi} apresenta a divisão inicial dessas funções; o bloco central, indicado como uC, corresponde ao Raspberry Pi.
 
-\begin{figure}[H]
+\begin{figure}[hbt]
 	\caption{\label{fig:arq_hardware_wifi} Arquitetura de \textit{hardware} do módulo Wi-Fi}
 	\begin{center}
 	    \includegraphics[width=0.9\linewidth]{images/Arquitetura_hardware_wifi.png}
@@ -337,7 +337,7 @@ O módulo Wi-Fi hospeda a interface web e faz a ligação com a fechadura. O ace
 
 Um Raspberry Pi 3B+ foi escolhido como base do módulo Wi-Fi por já estar disponível ao grupo. A conexão Wi-Fi é integrada à placa, e a comunicação ZigBee é feita por um \textit{dongle} USB externo (NovaDigital ANT-DONGLE), que atua como coordenador da rede. O cartão SD armazena o sistema operacional, a aplicação e o banco de dados. O módulo é alimentado pela rede elétrica, sem as restrições de autonomia da fechadura (Figura \ref{fig:arq_hardware_wifi}).
 
-\begin{figure}[H]
+\begin{figure}[hbt]
 	\caption{\label{fig:arq_software_wifi} Arquitetura de \textit{software} do módulo Wi-Fi (concepção inicial)}
 	\begin{center}
 	    \includegraphics[width=\linewidth]{images/Arquitetura_software_wi_fi.png}
@@ -351,7 +351,7 @@ A Figura \ref{fig:arq_software_wifi} mostra a organização de \textit{software}
 
 A Figura \ref{fig:lock_state_machine} contém a máquina de estados concebida para o fluxo de abertura e fechamento da fechadura. Uma interação não permitida em um determinado estado não tem efeito no sistema. O fluxo começa por uma interação do usuário: pela interface web, pelo botão interno ou pelo teclado. No acesso web, tanto o travamento quanto o destravamento exigem uma sessão web válida e um pedido ZigBee autenticado. O teclado 
 
-\begin{figure}[H]
+\begin{figure}[hbt]
 	\caption{Máquina de estados das interações do usuário com a fechadura}
 	\begin{center}
 	    \includegraphics[width=0.8\linewidth]{images/fechadura-fsm.pdf}
@@ -363,7 +363,7 @@ Com relação ao teclado, a fechadura compara cada sequência de seis dígitos c
 
 % \subsection{Comunicação}
 %
-% \begin{figure}[H]
+% \begin{figure}[hbt]
 % 	\caption{\label{fig:state_machine_comm} Máquina de estados da comunicação entre a fechadura e o módulo Wi-Fi (concepção)}
 % 	\begin{center}
 % 	    \includegraphics[scale=0.4]{images/maquina_de_estados_comunicacao.png}
@@ -382,7 +382,7 @@ Com relação ao teclado, a fechadura compara cada sequência de seis dígitos c
 
 A fechadura foi montada sobre a placa de desenvolvimento ESP32-H2 Super Mini (Figura \ref{fig:pinout-h2}). A Tabela \ref{tab:pinos} resume a pinagem definida pelo firmware atual.
 
-\begin{figure}[H]
+\begin{figure}[hbt]
 	\caption{\label{fig:pinout-h2} Pinagem da placa ESP32-H2-DevKitM-1}
 	\begin{center}
 	    \includegraphics[width=0.85\linewidth]{images/esp32-h2-devkitm-1-v1.2_pinlayout_20230303.jpeg}
@@ -543,7 +543,7 @@ No Pi, os serviços \texttt{smart-locker-web} e \texttt{smart-locker-zigbee} rod
 
 A interface \texttt{LockTransport} permite que a mesma API interna atenda ao simulador, usado no desenvolvimento, e ao rádio real. O modo ZigBee exige \texttt{SMART\_ENTRY\_TRANSPORT=zigbee} e a seleção explícita do protocolo \texttt{smart-entry-v1}. A Tabela \ref{tab:api} lista as rotas da ponte.
 
-\begin{table}[H]
+\begin{table}[hbt]
     \centering
     \small
     \caption{API interna da ponte ZigBee (127.0.0.1:4000)}
@@ -585,7 +585,7 @@ O cadastro e a remoção só alteram a réplica após a confirmação da fechadu
 
 O SQLite opera em modo WAL com \texttt{synchronous=FULL}, para que uma confirmação gravada não se perca em uma queda de energia. O esquema evolui por migrações numeradas, sem recriar o banco, porque o contador do protocolo não pode ser reconstruído. A Tabela \ref{tab:dados} resume as tabelas.
 
-\begin{table}[H]
+\begin{table}[hbt]
     \centering
     \small
     \caption{Tabelas do banco de dados do Pi}
@@ -618,7 +618,7 @@ O painel usa uma conta de administrador com senha protegida por \textit{hash} \t
 
 A Figura \ref{fig:camadas} resume os protocolos usados entre o navegador, o Raspberry Pi e a fechadura.
 
-\begin{figure}[H]
+\begin{figure}[hbt]
     \caption{\label{fig:camadas} Protocolos entre os componentes}
     \centering
     \footnotesize
@@ -646,7 +646,7 @@ Dois clusters ZCL são usados: o cluster privado \textbf{0xFC00}, que transporta
 
 A proteção da rede ZigBee é complementada por autenticação no cluster privado, com uma chave de aplicação compartilhada entre o Pi e a fechadura. Cada comando do cluster 0xFC00 carrega um envelope binário (Tabela \ref{tab:envelope}), com os campos numéricos em \textit{little endian}.
 
-\begin{table}[H]
+\begin{table}[hbt]
     \centering
     \small
     \caption{Envelope do protocolo SmartEntry v1}
@@ -689,7 +689,7 @@ Vale notar que mesmo com a assinatura, ataques de \textit{replay} ainda seriam p
 
 \subsection{Operações}
 
-\begin{table}[H]
+\begin{table}[hbt]
     \centering
     \small
     \caption{Operações do protocolo}
@@ -706,6 +706,8 @@ Vale notar que mesmo com a assinatura, ataques de \textit{replay} ainda seriam p
         \hline
         4 \texttt{unlock} & Sem dados & Estado destravado após acionar o servo \\
         \hline
+	5 \texttt{getUser} & ID do usuário & Dados correspondentes na fechadura \\
+	\hline
         6 \texttt{readStatus} & Contador e prazo zero, desafio novo e sessão de eventos esperada & Estado da trava e indicação de que a sessão corresponde à do ESP \\
         \hline
         7 \texttt{lock} & Sem dados & Estado travado após acionar o servo \\
@@ -791,7 +793,7 @@ Além disso, um botão interno alterna entre travar e destravar. Embora o protó
 
 A Figura \ref{fig:prototype-lock} mostra um protótipo intermediário, destacando a conexão entre a placa da fechadura e o teclado.
 
-\begin{figure}[H]
+\begin{figure}[hbt]
     \centering
     \includegraphics[width=0.5\linewidth]{images/smart_entry_imagem.jpg}
     \caption{Protótipo inicial do módulo da fechadura}
@@ -802,7 +804,7 @@ A Figura \ref{fig:prototype-lock} mostra um protótipo intermediário, destacand
 
 A Figura \ref{fig:web-controle-cadastro} apresenta o comando de travamento e o formulário de cadastro de usuários.
 
-\begin{figure}[H]
+\begin{figure}[hbt]
     \centering
     \caption{Controle da porta e formulário de cadastro no painel}
     \label{fig:web-controle-cadastro}
@@ -819,14 +821,14 @@ A Figura \ref{fig:web-controle-cadastro} apresenta o comando de travamento e o f
 
 Após o login por HTTPS (Figura \ref{fig:web-login}), a página inicial (Figura \ref{fig:web-painel}) mostra o estado da trava, a última sincronização dos usuários e os acessos recentes. O botão muda entre \textit{Destravar} e \textit{Travar} conforme o último estado recebido, e o painel consulta a fechadura enquanto a aba está visível. Se a placa deixar de responder, o último estado continua na tela com a indicação de que a fechadura está sem resposta.
 
-\begin{figure}[H]
+\begin{figure}[hbt]
     \centering
     \includegraphics[width=0.6\linewidth]{images/web_login.png}
     \caption{Tela de login do painel web}
     \label{fig:web-login}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[hbt]
     \centering
     \includegraphics[width=0.9\linewidth]{images/web_inicio.png}
     \caption{Página inicial do painel com a porta travada}
@@ -835,14 +837,14 @@ Após o login por HTTPS (Figura \ref{fig:web-login}), a página inicial (Figura 
 
 A página de usuários (Figura \ref{fig:web-usuarios}) permite cadastrar, renomear e remover usuários, com limite de dez posições (0 a 9), e sincronizar a lista com a fechadura. No cadastro, informam-se o nome e uma posição livre; após a confirmação da fechadura, um QR code é exibido uma única vez para configurar o aplicativo autenticador (Figura \ref{fig:web-qrcode}).
 
-\begin{figure}[H]
+\begin{figure}[hbt]
     \centering
     \includegraphics[width=0.9\linewidth]{images/web_usuarios.png}
     \caption{Página de gerenciamento de usuários}
     \label{fig:web-usuarios}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[hbt]
     \centering
     \includegraphics[width=0.55\linewidth]{images/web_qrcode.png}
     \caption{QR code exibido após o cadastro de um usuário}
@@ -852,7 +854,7 @@ A página de usuários (Figura \ref{fig:web-usuarios}) permite cadastrar, renome
 
 A página de acessos (Figura \ref{fig:web-acessos}) mostra os últimos 200 registros, do mais recente ao mais antigo, com horário, usuário, método de entrada e resultado. Ela reúne os destravamentos pelo painel e as tentativas pelo teclado e atualiza a lista quando chega um novo evento.
 
-\begin{figure}[H]
+\begin{figure}[hbt]
     \centering
     \includegraphics[width=0.9\linewidth]{images/web_acessos.png}
     \caption{Histórico de acessos com registros de demonstração}
@@ -868,7 +870,7 @@ A página de acessos (Figura \ref{fig:web-acessos}) mostra os últimos 200 regis
 
 Os testes do \textit{software} do Pi usam o executor nativo do Node.js, que contabilizou 83 aprovações na execução de 27 de novembro de 2026. A execução local de 4 de dezembro passou pelos 95 testes da Tabela \ref{tab:testes-auto}. Entre os casos cobertos estão o compartilhamento de consultas entre abas, a recuperação da sessão de eventos e o travamento remoto, verificado no cliente web, na API da ponte e no transporte ZigBee com rádio simulado.
 
-\begin{table}[H]
+\begin{table}[hbt]
     \centering
     \caption{Testes automatizados do módulo Wi-Fi}
     \label{tab:testes-auto}
@@ -898,7 +900,7 @@ A instalação no Raspberry Pi 3B+ foi validada através dos seguintes procedime
 
 A integração física entre o Pi e a fechadura foi feita em bancada, com a ponte no modo ZigBee real. A fechadura entrou na rede e respondeu à interrogação do coordenador, permitindo executar os testes da Tabela \ref{tab:testes-radio}. 
 
-\begin{table}[H]
+\begin{table}[hbt]
     \centering
     \small
     \caption{Testes de integração por rádio}
@@ -948,7 +950,7 @@ Esse teste confirma, no sistema integrado, a geração do segredo no Pi, sua ent
 
 Conforme estabelecido na seção \ref{sec:req-nao-func}, estabeleceu-se uma meta de duração de bateria de 6 meses para a fechadura. Considerando que a bateria utilizada no projeto tem capacidade de 1200 mAh, necessita-se então de uma corrente de \textit{deep sleep} abaixo de aproximadamente 277 uA. Entretanto, mediu-se uma corrente oscilando em torno de 6 mA durante \textit{deep sleep}, o que mostra que esse requisito não funcional não foi atingido. O motivo disso será explicado no capítulo \ref{cap:problemas}. A figura \ref{fig:corrente-servo} mostra uma medição da corrente consumida pelo sistema.
 
-\begin{figure}[H]
+\begin{figure}[hbt]
 	\caption{\label{fig:corrente-servo} Medição da corrente consumida pelo sistema (com servomotor conectado)}
 	\begin{center}
         \includegraphics[width=0.8\textwidth, trim={0, 10cm, 0, 13cm}, clip]{images/power-with-servo.jpeg}
@@ -1046,7 +1048,7 @@ Para a implementação, foram concebidas etapas que permitem o desenvolvimento i
 
 A Figura \ref{fig:precedence} mostra o diagrama de precedência. O caminho crítico é composto por Preparação, Configuração inicial do FreeRTOS, Controle do atuador, Comunicação entre módulos, Camada de persistência, Fluxo de autenticação, Construção do protótipo e Testes. Todas as etapas foram concluídas, exceto a do RFID, que era opcional.
 
-\begin{figure}[H]
+\begin{figure}[hbt]
 	\caption{\label{fig:precedence} Diagrama de precedência das etapas de implementação}
 	\begin{center}
 	    \includegraphics[scale=0.2]{images/etapas_implementacao.png}
@@ -1057,7 +1059,7 @@ A Figura \ref{fig:precedence} mostra o diagrama de precedência. O caminho crít
 
 A Tabela \ref{tab:schedule} apresenta o cronograma original e a Tabela \ref{tab:schedule-new}, o cronograma realizado.
 
-\begin{table}[H]
+\begin{table}[hbt]
     \centering
     \small
     \caption{Cronograma de implementação original}
@@ -1093,7 +1095,7 @@ A Tabela \ref{tab:schedule} apresenta o cronograma original e a Tabela \ref{tab:
     \end{tabular}
 \end{table}
 
-\begin{table}[H]
+\begin{table}[hbt]
     \centering
     \small
     \caption{Cronograma de implementação realizado}
@@ -1134,7 +1136,7 @@ A Tabela \ref{tab:schedule} apresenta o cronograma original e a Tabela \ref{tab:
 
 A Tabela \ref{tab:bom} apresenta os materiais do protótipo final.
 
-\begin{table}[H]
+\begin{table}[hbt]
     \centering
     \caption{Materiais do protótipo}
     \label{tab:bom}
@@ -1174,28 +1176,28 @@ O relé e o leitor RFID MFRC522 ficaram fora da montagem descrita. A pinagem atu
 
 As Figuras \ref{fig:foto-fechadura}, \ref{fig:foto-fechadura-interna}, \ref{fig:foto-pi} e \ref{fig:foto-sistema} mostram o protótipo final. A fechadura foi montada em uma caixa de MDF cortada a laser, com o teclado na tampa e a trava, movida pelo servomotor, na lateral. O módulo Wi-Fi fica em um gabinete próprio, com o \textit{dongle} ZigBee e sua antena conectados à porta USB do Raspberry Pi.
 
-\begin{figure}[H]
+\begin{figure}[hbt]
     \centering
     \includegraphics[width=0.8\linewidth]{images/foto_fechadura.jpg}
     \caption{Fechadura montada: teclado matricial na tampa e trava acionada pelo servomotor na lateral}
     \label{fig:foto-fechadura}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[hbt]
     \centering
     \includegraphics[width=0.8\linewidth]{images/mockup.jpeg}
     \caption{Fechadura aberta: foto dos componentes internos da fechadura, com a tampa frontal do teclado removida}
     \label{fig:foto-fechadura-interna}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[hbt]
     \centering
     \includegraphics[width=0.55\linewidth]{images/foto_pi_dongle.jpg}
     \caption{Módulo Wi-Fi: Raspberry Pi 3B+ com o \textit{dongle} ZigBee conectado por USB}
     \label{fig:foto-pi}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[hbt]
     \centering
     \includegraphics[width=0.85\linewidth]{images/foto_sistema.jpg}
     \caption{Sistema completo: módulo Wi-Fi e fechadura}
@@ -1215,9 +1217,9 @@ Em nível de \textit{software}, o principal ponto a melhorar foi a integração 
 
 \section{Participação dos integrantes}
 
-A Tabela \ref{tab:participacao} resume as principais contribuições de cada integrante, com base no histórico do repositório.
+A Tabela \ref{tab:participacao} resume as principais contribuições de cada integrante ao longo do ddesenvolvimento do trabalho.
 
-\begin{table}[H]
+\begin{table}[hbt]
     \centering
     \small
     \caption{Principais contribuições de cada integrante}
