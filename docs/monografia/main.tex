@@ -208,6 +208,7 @@ Os requisitos abaixo foram definidos na especificação inicial do projeto. A Ta
 \end{enumerate}
 
 \section{Requisitos Não Funcionais}
+\label{sec:req-nao-func}
 
 \begin{enumerate}
     \item[RNF1] \textbf{Tempo de resposta}: Após credencial válida ou comando remoto autorizado, o SmartEntry deve destravar em até 2 s.
@@ -256,7 +257,7 @@ A Tabela \ref{tab:req-status} compara os requisitos previstos com o que foi entr
         \hline
         RNF4 & Parcial & A fechadura inicia travada e mantém credenciais e contador na NVS. O Pi guarda a réplica e o seu contador no SQLite. Houve ensaios de reinício, mas a inicialização com NVS vazia ainda requer correção. \\
         \hline
-        RNF5 & Parcial & O teclado e o botão interno acordam a fechadura, que pode permanecer acordada enquanto recebe pedidos ZigBee autenticados. Falta medir a autonomia de seis meses. \\
+        RNF5 & Não Atingido & Com o consumo de corrente de \textit{deep sleep} obtido no projeto, espera-se uma duração de bateria de somente 8 dias. \\
         \hline
     \end{tabular}
 \end{table}
@@ -437,15 +438,15 @@ O \textit{firmware} foi escrito em C sobre o ESP-IDF e o FreeRTOS. Exemplos forn
         \hline
         \textbf{Tarefa} & \textbf{Prior.} & \textbf{Função} \\
         \hline
-        Principal (\texttt{app\_main}) & -- & Inicializa os periféricos e o banco, processa teclado e botão e controla os prazos de travamento automático e sono profundo. \\
+        Principal (\texttt{app\_main}) & -- & Inicializa os periféricos e o banco, cria as demais tarefas, processa teclado e botão e controla os prazos de travamento automático e sono profundo. \\
         \hline
         \texttt{KEYBOARD} & 2 & Varre o teclado a cada 100 ms e envia cada tecla, ao ser solta, para uma fila de 10 posições. \\
         \hline
-        \texttt{Comm} & 5 & Inicializa e executa a pilha ZigBee, o servidor do protocolo SmartEntry e a sincronização de hora. \\
+        \texttt{INTERNAL\_\allowbreak BUTTON} & 2 & Amostra o botão interno a cada 20 ms, filtra o ruído com três amostras consecutivas e registra a soltura da tecla. \\
         \hline
-        \texttt{INTERNAL\_\allowbreak BUTTON} & 2 & Monitora o botão interno e informa a tarefa principal quando a tecla é solta. \\
+        \texttt{Comm} & 5 & Executa o autoteste criptográfico, inicializa o armazenamento, o relógio, as sessões de eventos e o estado da trava e, em seguida, roda o \textit{loop} principal da pilha ZigBee. \\
         \hline
-        \texttt{debugcode} & 5 & Imprime códigos TOTP no terminal serial. A tarefa ainda está habilitada neste firmware de desenvolvimento. \\
+        \texttt{debugcode} & 5 & Imprime a cada segundo os códigos TOTP de todos os usuários no terminal serial. A tarefa ainda está habilitada neste \textit{firmware} de desenvolvimento. \\
         \hline
     \end{tabular}
 \end{table}
@@ -459,29 +460,39 @@ O \textit{firmware} foi escrito em C sobre o ESP-IDF e o FreeRTOS. Exemplos forn
         \hline
         \textbf{Módulo} & \textbf{Responsabilidade} \\
         \hline
-        \texttt{keyboard.c} & Varredura do teclado matricial com detecção na soltura da tecla. \\
+        \texttt{smart\_entry\_main.c} & Inicialização e \textit{loop} da tarefa principal. \\
         \hline
-        \texttt{buzzer.c} & Sinalização sonora dos estados e resultados. \\
+        \texttt{gpio.h} & Mapeamento dos pinos do teclado, do servo, do botão interno e do buzzer. \\
         \hline
-        \texttt{lock.c} & Controle do servo por MCPWM (\texttt{openDoor}, \texttt{closeDoor}) e atualização do estado da porta. \\
+        \texttt{keyboard.c} & Varredura do teclado matricial com detecção na soltura da tecla e preparação das colunas para o sono profundo. \\
         \hline
-        \texttt{totp/} & HMAC-SHA1, SHA-1 e cálculo do TOTP de 6 dígitos (período de 30 s). \\
+        \texttt{lock.c} & Controle do servo por MCPWM (\texttt{openDoor}, \texttt{closeDoor}, \texttt{toggleDoor}), protegido por \textit{mutex}, e tarefa do botão interno. \\
         \hline
-        \texttt{password.c} & Validação do código digitado contra todos os usuários, com tolerância de $\pm$1 período. \\
+        \texttt{buzzer.c} & Geração dos tons por LEDC, com desligamento por um temporizador \texttt{esp\_timer}. \\
+        \hline
+        \texttt{sleep.c} & Configuração do despertar por GPIO e entrada em sono profundo. \\
+        \hline
+        \texttt{totp/} & SHA-1, HMAC-SHA1 e cálculo do TOTP de 6 dígitos (período de 30 s). \\
+        \hline
+        \texttt{password.c} & Validação do código digitado contra todos os usuários, com tolerância de $\pm$1 período, e tarefa de depuração. \\
         \hline
         \texttt{db.c} & Persistência de usuários na NVS (nome e segredo TOTP de 32 bytes por posição). \\
         \hline
-        \texttt{communication/\allowbreak communication.c} & Inicialização do \textit{endpoint} 1 e dos clusters Basic, Identify, Time (cliente) e 0xFC00 (servidor), além do pareamento e da sincronização de hora. \\
+        \texttt{communication/\allowbreak communication.c} & Tarefa \texttt{Comm}: configuração do rádio, criação do \textit{endpoint} 1 com os clusters Basic, Identify, Time (cliente) e 0xFC00 (servidor), tratamento dos sinais de entrada na rede e sincronização periódica da hora. \\
+        \hline
+        \texttt{communication/\allowbreak alarm\_timer.c} & Agendamento de novas tentativas de entrada na rede. \\
         \hline
         \texttt{communication/\allowbreak protocol.c} & Leitura e escrita do envelope binário do protocolo. \\
         \hline
         \texttt{communication/\allowbreak crypto.c} & HMAC do envelope, comparação em tempo constante e autoteste com o vetor de referência. \\
         \hline
-        \texttt{communication/\allowbreak data\_stream\_server.c} & Autenticação, execução e resposta aos pedidos ZigBee, com sinalização de atividade para renovar o prazo de repouso. \\
+        \texttt{communication/\allowbreak data\_stream\_server.c} & Autenticação, verificação do contador, execução e resposta aos pedidos ZigBee, com sinalização de atividade para renovar o prazo de repouso. \\
         \hline
-        \texttt{communication/\allowbreak storage.c} & Chave de aplicação, contador persistente, posições de usuário e cache da última resposta. \\
+        \texttt{communication/\allowbreak storage.c} & Chave de aplicação, contador persistente, posições de usuário (sobre \texttt{db.c}) e cache da última resposta. \\
         \hline
-        \texttt{communication/\allowbreak event\_manager.c} & Envio de eventos autenticados dentro da sessão corrente: estado da porta e tentativas de acesso pelo teclado. \\
+        \texttt{communication/\allowbreak lock\_controller.c} & Estado lógico da trava e execução dos comandos remotos de travamento e destravamento. \\
+        \hline
+        \texttt{communication/\allowbreak event\_manager.c} & Sessão de eventos e envio de eventos autenticados: estado da porta e tentativas de acesso pelo teclado. \\
         \hline
         \texttt{communication/\allowbreak time\_sync.c} & Leitura do cluster Time do coordenador e ajuste do relógio do sistema. \\
         \hline
@@ -494,16 +505,17 @@ O algoritmo de hash aplicado é o HMAC-SHA1, sobre o número de períodos de 30 
 Para melhorar a experiência de usuário, e evitar que deslizes pequenos do relógio impeçam a entrada de usuários legítimos, são aceitos tanto os códigos atuais de cada usuário quanto os códigos anterior e próximo.
 Após a validação, é utilizada uma fila de eventos (tanto acessos permitidos quanto negados) para que possam ser enviados ao módulo Wi-Fi caso uma sessão esteja ativa.
 
-Para a camada de persistência, a NVS armazena os usuários, a chave de aplicação provisionada e o contador do protocolo. O firmware grava o contador antes de executar comandos numerados, inclusive \texttt{listSlots}, para impedir que uma retransmissão repita o efeito (embora a resposta enviada seja repetida). A consulta \texttt{readStatus} usa um desafio novo a cada pedido e dispensa essa gravação, pois ocorre com frequência significativamente maior que os outros comandos.
+Ao completar seis dígitos, a rotina de conferência do TOTP é acionada, de acordo com a RFC 6238. O algoritmo de \textit{hash} é o HMAC-SHA1, aplicado sobre o número de períodos de 30 s desde a época Unix, e cada usuário possui um segredo de 32 bytes gerado no momento do cadastro. Para evitar que pequenos desvios do relógio impeçam a entrada de usuários legítimos, são aceitos o código atual de cada usuário e também os códigos anterior e seguinte. O resultado, permitido ou negado, é enviado ao módulo Wi-Fi como evento de acesso, junto com o novo estado da porta. Como esses eventos precisam sair pela pilha ZigBee, a tarefa principal não os transmite diretamente: ela os agenda na fila de tarefas da pilha, e isso só ocorre quando há uma sessão de eventos ativa. Sem sessão, o evento é descartado.
 
 Para o controle do estado da fechadura, é utilizado o último comando enviado como referência, tendo em vista que o protótipo não possui sensores capazes de realizar essa verificação. Além de ser utilizado para referência interna do \textit{firmware}, esse estado também é reportado para o 
 módulo Wi-Fi caso exista uma sessão ativa.
 Depois de aproximadamente 10 segundos com a porta destrancada, a tarefa principal envia um comando de fechamento, para evitar que um usuário esqueça a porta aberta.
 
-Para a configuração do rádio Zigbee, o código solicita o papel de dispositivo final com receptor ativo e limita a busca ao canal 13. A limitação do canal foi feita pois observou-se que a fechadura estava demorando demais para entrar na rede após acordar, e essa foi uma das medidas de mitigação adotadas.
+Para o controle do estado da fechadura, é utilizado o último comando enviado ao servo como referência, tendo em vista que o protótipo não possui sensores capazes de realizar essa verificação. Esse estado é mantido em uma variável atômica por \texttt{lock\_controller.c}, compartilhada entre a tarefa principal e a tarefa de comunicação, e é reportado ao módulo Wi-Fi a cada mudança caso exista uma sessão ativa. Depois de 100 iterações do \textit{loop} com a porta destrancada, a tarefa principal envia um comando de fechamento, para evitar que um usuário esqueça a porta aberta.
 
-Para entrada em sono profundo, são utilizados 200 \textit{ticks} do \textit{loop} principal, sendo que há um período de espera de 100 ms entre cada um deles. Com o tempo de processamento e troca de contexto entre tarefa, isso se traduz em uma demora de aproximadamente 20 segundos para que o equipamento entre em sono profundo.
-Nesse estado, apenas o uso de alguma das teclas do teclado ou o botão de abertura interna são capazes de acordar a fechadura, e o rádio está completamente desligado.
+Para a configuração do rádio ZigBee, o código solicita o papel de dispositivo final com receptor sempre ativo, para que o Pi possa enviar pedidos a qualquer momento sem depender de \textit{polling}, e restringe a busca ao canal 13, tanto no conjunto primário quanto no secundário. A limitação do canal foi feita porque a fechadura demorava demais para entrar na rede após acordar, e essa foi uma das medidas de mitigação adotadas. Quando a entrada na rede falha, uma nova tentativa é agendada para 1 s depois. Após entrar na rede, a fechadura solicita a hora ao coordenador, repete a solicitação a cada 5 minutos e marca o relógio como não confiável se sair da rede.
+
+Para entrada em sono profundo, o \textit{loop} principal conta 200 iterações sem atividade. Qualquer tecla, o botão interno ou um pedido ZigBee autenticado reinicia a contagem, e a fechadura nunca dorme com a porta destrancada. Cada iteração dura entre 100 e 200 ms, pois à espera fixa de 100 ms soma-se a espera de até 100 ms pela fila do teclado. Antes de dormir, as colunas do teclado são levadas a nível baixo e mantidas assim durante o sono, de modo que qualquer tecla puxe sua linha para nível baixo e acorde o ESP32-H2 pelo despertar EXT1, configurado nas quatro linhas do teclado e no botão interno. Nesse estado o rádio fica completamente desligado, e ao acordar o \textit{firmware} reinicia e volta a entrar na rede.
 
 
 \section{\textit{Hardware} do módulo Wi-Fi}
@@ -932,6 +944,17 @@ O fluxo completo de uso foi executado com sucesso no protótipo:
 
 Esse teste confirma, no sistema integrado, a geração do segredo no Pi, sua entrega autenticada à fechadura, a sincronização de hora pelo coordenador e a validação do TOTP na fechadura.
 
+\section{Consumo de Energia}
+
+Conforme estabelecido na seção \ref{sec:req-nao-func}, estabeleceu-se uma meta de duração de bateria de 6 meses para a fechadura. Considerando que a bateria utilizada no projeto tem capacidade de 1200 mAh, necessita-se então de uma corrente de \textit{deep sleep} abaixo de aproximadamente 277 uA. Entretanto, mediu-se uma corrente oscilando em torno de 6 mA durante \textit{deep sleep}, o que mostra que esse requisito não funcional não foi atingido. O motivo disso será explicado no capítulo \ref{cap:problemas}. A figura \ref{fig:corrente-servo} mostra uma medição da corrente consumida pelo sistema.
+
+\begin{figure}[H]
+	\caption{\label{fig:corrente-servo} Medição da corrente consumida pelo sistema (com servomotor conectado)}
+	\begin{center}
+        \includegraphics[width=0.8\textwidth, trim={0, 10cm, 0, 13cm}, clip]{images/power-with-servo.jpeg}
+	\end{center}
+\end{figure}
+
 \section{Resultados previstos e realizados}
 
 O resultado previsto era uma fechadura com autenticação TOTP pelo teclado, administrada por um painel web e conectada por um canal sem fio seguro e de baixo consumo, com autonomia de meses. Foram realizados:
@@ -959,8 +982,9 @@ Outro problema encontrado e já previamente mencionado foi o controle do relé u
 
 A manutenção de um horário correto para que possa ser utilizado pelo TOTP foi outro ponto de dificuldade, pois a ESP32-H2 não possui um relógio de tempo real com bateria. A hora passou a vir do coordenador ZigBee a cada boot, enquanto inicialmente planejava-se realizar sincronizações mais esparsas. Além disso, a primeira versão da fechadura rejeitava a hora recebida do Pi; a validação dos bits de estado do atributo \texttt{timeStatus} foi ajustada para aceitar a hora quando o coordenador se declara mestre ou fonte autoritativa.
 
-Finalmente, foram enfrentados problemas relacionados com o modo de \textit{deep sleep} da fechadura e a comunicação por rádio. O principal ponto de dificuldade foi o fato de que em certas ocasiões a fechadura demora vários segundos de atividade para conseguir encontrar a rede, o que prejudicava a responsividade da comunicação.
-A primeira solução explorada foi utilizar o modo de \textit{light sleep}, mas o grupo não foi capaz de fazer com que a reentrada na rede ZigBee funcionasse corretamente com esse modo. Com isso, a solução adotada foi manter a fechadura acordada enquanto um usuário está manuseando a interface web, e exigir que a fechadura seja acordada manualmente. No entanto, não foi possível determinar o impacto dessa decisão na autonomia do produto.
+Como já mencionado, o consumo de corrente da fechadura foi acima do esperado. A documentação do ESP32-H2 indicava um consumo de corrente da ordem de uA durante \textit{deep sleep}, porém o sistema desenvolvido teve um consumo de cerca de 6 mA. O grupo procurou investigar a causa desse consumo elevado, e notou-se que a remoção do servomotor diminuiu para cerca de 2.8 mA a corrente de \textit{deep sleep}. Desse modo, conclui-se que uma parcela grande da corrente consumida em repouso é devido ao circuito de controle do servomotor, que continua operando mesmo que não haja movimento no servo. Apesar disso, o consumo remanescente ainda está longe de atingir a ordem de uA. Acredita-se que isso se deva a 3 razões: consumo de corrente no conversor \textit{step-up}, consumo de corrente no regulador de tensão da placa (5V para 3.3V) e consumo do LED \textit{onboard}. Como trabalho futuro, seria possível alimentar a ESP diretamente pelo pino de 3.3V com um conversor externo de baixo consumo, e utilizar o conversor \textit{step-up} somente para o servomotor, com um transistor controlado pela ESP cortando a bateria do sistema durante o \textit{deep sleep}. Desse modo, tanto o servomotor quanto o conversor \textit{step-up} teriam seu consumo de corrente cortado durante o repouso, e o regulador de tensão interno da placa não seria utilizado, visto que ele só se aplica ao pino de 5V.
+
+Finalmente, foram enfrentados problemas relacionados com o modo de \textit{deep sleep} da fechadura e a comunicação por rádio. O principal ponto de dificuldade foi o fato de que em certas ocasiões a fechadura demora vários segundos de atividade para conseguir encontrar a rede, o que prejudicava a responsividade da comunicação. A primeira solução explorada foi utilizar o modo de \textit{light sleep}, mas o grupo não foi capaz de fazer com que a reentrada na rede ZigBee funcionasse corretamente com esse modo. Com isso, a solução adotada foi manter a fechadura acordada enquanto um usuário está manuseando a interface web, e exigir que a fechadura seja acordada manualmente. No entanto, não foi possível determinar o impacto dessa decisão na autonomia do produto.
 
 \subsection*{Integração por rádio}
 
@@ -1126,9 +1150,7 @@ A Tabela \ref{tab:bom} apresenta os materiais do protótipo final.
         \hline
         Servomotor SG90 & 1 & Já adquirido \\
         \hline
-        Suporte para 4 pilhas AA & 1 & 5,00 \\
-        \hline
-        Conversor de tensão \textit{step-down} & 1 & 5,00 \\
+        Conversor de tensão MT3608 & 1 & Fornecido por outro grupo da disciplina \\
         \hline
         Fonte de alimentação do Raspberry Pi & 1 & Já adquirido \\
         \hline
@@ -1136,7 +1158,7 @@ A Tabela \ref{tab:bom} apresenta os materiais do protótipo final.
         \hline
         \textit{Dongle} ZigBee NovaDigital ANT-DONGLE & 1 & 109,99 \\
         \hline
-        \textbf{Total} & & \textbf{166,99} \\
+        \textbf{Total} & & \textbf{156,99} \\
         \hline
     \end{tabular}
 \end{table}
@@ -1148,13 +1170,20 @@ O relé e o leitor RFID MFRC522 ficaram fora da montagem descrita. A pinagem atu
 \label{cap:prototipo}
 % ----------------------------------------------------------
 
-As Figuras \ref{fig:foto-fechadura}, \ref{fig:foto-pi} e \ref{fig:foto-sistema} mostram o protótipo final. A fechadura foi montada em uma caixa de MDF cortada a laser, com o teclado na tampa e a trava, movida pelo servomotor, na lateral. O módulo Wi-Fi fica em um gabinete próprio, com o \textit{dongle} ZigBee e sua antena conectados à porta USB do Raspberry Pi.
+As Figuras \ref{fig:foto-fechadura}, \ref{fig:foto-fechadura-interna}, \ref{fig:foto-pi} e \ref{fig:foto-sistema} mostram o protótipo final. A fechadura foi montada em uma caixa de MDF cortada a laser, com o teclado na tampa e a trava, movida pelo servomotor, na lateral. O módulo Wi-Fi fica em um gabinete próprio, com o \textit{dongle} ZigBee e sua antena conectados à porta USB do Raspberry Pi.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.8\linewidth]{images/foto_fechadura.jpg}
     \caption{Fechadura montada: teclado matricial na tampa e trava acionada pelo servomotor na lateral}
     \label{fig:foto-fechadura}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{images/mockup.jpeg}
+    \caption{Fechadura aberta: foto dos componentes internos da fechadura, com a tampa frontal do teclado removida}
+    \label{fig:foto-fechadura-interna}
 \end{figure}
 
 \begin{figure}[H]
@@ -1180,7 +1209,7 @@ As Figuras \ref{fig:foto-fechadura}, \ref{fig:foto-pi} e \ref{fig:foto-sistema} 
 
 O protótipo integrou a validação de códigos TOTP e o acionamento do servo ao painel web, pelo qual o administrador pôde cadastrar usuários e destravar a porta por um canal ZigBee autenticado. A divisão entre a equipe da fechadura e a do módulo Wi-Fi permitiu desenvolver os dois lados em paralelo, com o protocolo e seu vetor de teste como referência para a integração.
 
-O principal ponto a melhorar foi a integração tardia, que concentrou correções nas últimas semanas. A próxima etapa é validar a inicialização, a proteção dos comandos e a autonomia com o hardware integrado, antes de retomar a autenticação opcional por RFID.
+Em nível de \textit{software}, o principal ponto a melhorar foi a integração tardia, que concentrou correções nas últimas semanas. A próxima etapa é validar a inicialização, a proteção dos comandos e a autonomia com o hardware integrado, antes de retomar a autenticação opcional por RFID. Em nível de \textit{hardware}, o principal ponto a melhorar foi o tempo de vida excessivamente baixo do sistema em bateria. 
 
 \section{Participação dos integrantes}
 
